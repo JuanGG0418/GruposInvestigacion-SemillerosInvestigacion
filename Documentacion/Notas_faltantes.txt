@@ -1,0 +1,9 @@
+1. Permisos y privilegios pero desde la bd. --
+2.triggers, vistas (Que el estudiante y profesor vea solo las vistas) y procedimientos.
+3.Lider usuario, un profesor solo puede crear proyectos de inv. --
+
+4.Corregir la descripcion de las tecnologias.
+5.Manual de usuarios.
+6.Diagrama de arquitectura-BD.
+
+-- Tener en cuenta que debo poder asignar roles, por ejemplo pasar un profesor a ser lider

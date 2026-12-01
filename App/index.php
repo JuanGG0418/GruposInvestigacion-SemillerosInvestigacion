@@ -10,7 +10,7 @@ if (isset($_GET['logout'])) {
     exit;
 }
 
-$alerta = null;
+$alerta = flash(); // mensajes que vienen de proyecto.php / grupo.php
 
 // Procesar creaciones según formulario enviado
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['accion'])) {
@@ -99,6 +99,52 @@ $profesores = tienePermiso(['decano', 'admin']) ? verProfesores($conexion, $filt
 
 $sedes = verSedes($conexion);
 $areas = verAreasInteres($conexion);
+
+// ---------- Consultas especiales ----------
+$listaProfesores = listarProfesoresSimple($conexion);
+$consulta = $_GET['consulta'] ?? null;
+
+// CE1: Proyectos de un profesor
+$ce1Cedula    = $_GET['ce1_cedula'] ?? '';
+$ce1Resultado = ($consulta === 'ce1' && is_numeric($ce1Cedula))
+    ? consultaProyectosProfesor($conexion, (int)$ce1Cedula)
+    : null;
+
+// CE2: Proyectos activos/terminados por facultad
+$ce2Facultad  = $_GET['ce2_facultad'] ?? '';
+$ce2Resultado = ($consulta === 'ce2')
+    ? consultaProyectosPorFacultad($conexion, $ce2Facultad)
+    : null;
+
+// CE3: Profesores de un grupo
+$ce3Grupo     = $_GET['ce3_grupo'] ?? '';
+$ce3Resultado = ($consulta === 'ce3' && trim($ce3Grupo) !== '')
+    ? consultaProfesoresGrupo($conexion, $ce3Grupo)
+    : null;
+
+// CE4: Presupuesto de una facultad en un período
+$ce4Facultad  = $_GET['ce4_facultad'] ?? '';
+$ce4Desde     = $_GET['ce4_desde'] ?? date('Y-01-01');
+$ce4Hasta     = $_GET['ce4_hasta'] ?? date('Y-12-31');
+$ce4Error     = null;
+$ce4Resultado = null;
+if ($consulta === 'ce4' && trim($ce4Facultad) !== '') {
+    $fmt = '/^\d{4}-\d{2}-\d{2}$/';
+    if (!preg_match($fmt, $ce4Desde) || !preg_match($fmt, $ce4Hasta)) {
+        $ce4Error = 'Las fechas deben tener el formato AAAA-MM-DD.';
+    } elseif ($ce4Desde > $ce4Hasta) {
+        $ce4Error = 'La fecha "Desde" no puede ser posterior a la fecha "Hasta".';
+    } else {
+        $ce4Resultado = consultaPresupuestoFacultad($conexion, $ce4Facultad, $ce4Desde, $ce4Hasta);
+    }
+}
+
+// Pestaña activa (para volver a "Consultas" tras enviar un formulario)
+$tabActiva = $consulta ? 'consultas' : 'proyectos';
+
+// Lista completa de facultades/grupos para los selectores (sin aplicar filtros de búsqueda)
+$todasFacultades = $filtroFacultad ? verFacultades($conexion) : $facultades;
+$todosGrupos     = $filtroGrupo ? verGruposInvestigación($conexion) : $grupos;
 ?>
 <!DOCTYPE html>
 <html lang="es">
@@ -221,17 +267,18 @@ $areas = verAreasInteres($conexion);
 
     <!-- Pestañas -->
     <ul class="nav nav-pills mb-3" role="tablist">
-        <li class="nav-item"><button class="nav-link active" data-bs-toggle="pill" data-bs-target="#tab-proyectos">Proyectos</button></li>
+        <li class="nav-item"><button class="nav-link <?= $tabActiva === 'proyectos' ? 'active' : '' ?>" data-bs-toggle="pill" data-bs-target="#tab-proyectos">Proyectos</button></li>
         <li class="nav-item"><button class="nav-link" data-bs-toggle="pill" data-bs-target="#tab-grupos">Grupos</button></li>
         <li class="nav-item"><button class="nav-link" data-bs-toggle="pill" data-bs-target="#tab-facultades">Facultades</button></li>
         <?php if (tienePermiso(['decano', 'admin'])): ?>
         <li class="nav-item"><button class="nav-link" data-bs-toggle="pill" data-bs-target="#tab-profesores">Profesores</button></li>
         <?php endif; ?>
+        <li class="nav-item"><button class="nav-link <?= $tabActiva === 'consultas' ? 'active' : '' ?>" data-bs-toggle="pill" data-bs-target="#tab-consultas"><i class="bi bi-search me-1"></i>Consultas especiales</button></li>
     </ul>
 
     <div class="tab-content">
         <!-- PROYECTOS -->
-        <div class="tab-pane fade show active" id="tab-proyectos">
+        <div class="tab-pane fade <?= $tabActiva === 'proyectos' ? 'show active' : '' ?>" id="tab-proyectos">
             <div class="card card-dashboard p-4">
                 <div class="d-flex justify-content-between align-items-center mb-3">
                     <h5 class="mb-0">Proyectos de Investigación</h5>
@@ -250,7 +297,9 @@ $areas = verAreasInteres($conexion);
                                 <th>Grupo / Facultad</th>
                                 <th>Presupuesto</th>
                                 <th>Fechas</th>
+                                <th>Estado</th>
                                 <th>Participantes</th>
+                                <?php if (tienePermiso(ROLES_GESTION_PROYECTO)): ?><th></th><?php endif; ?>
                             </tr>
                         </thead>
                         <tbody>
@@ -264,10 +313,18 @@ $areas = verAreasInteres($conexion);
                                 </td>
                                 <td>$<?= number_format((float)$p['valor_presupuesto'], 0, ',', '.') ?></td>
                                 <td><small><?= $p['fecha_inicio'] ?> al <?= $p['fecha_fin'] ?></small></td>
+                                <td><span class="badge bg-<?= colorEstado($p['estado']) ?>"><?= etiquetaEstado($p['estado']) ?></span></td>
                                 <td>
                                     <small><strong>Prof:</strong> <?= htmlspecialchars($p['profesores'] ?? '-') ?></small><br>
                                     <small><strong>Est:</strong> <?= htmlspecialchars($p['estudiantes'] ?? '-') ?></small>
                                 </td>
+                                <?php if (tienePermiso(ROLES_GESTION_PROYECTO)): ?>
+                                <td class="text-end">
+                                    <a href="proyecto.php?nombre=<?= urlencode($p['nombre']) ?>" class="btn btn-sm btn-outline-primary">
+                                        <i class="bi bi-gear"></i> Gestionar
+                                    </a>
+                                </td>
+                                <?php endif; ?>
                             </tr>
                             <?php endforeach; ?>
                         </tbody>
@@ -296,6 +353,7 @@ $areas = verAreasInteres($conexion);
                                 <th>Facultad</th>
                                 <th>Líder</th>
                                 <th>Colaboradores</th>
+                                <?php if (tienePermiso(ROLES_GESTION_GRUPO)): ?><th></th><?php endif; ?>
                             </tr>
                         </thead>
                         <tbody>
@@ -307,6 +365,13 @@ $areas = verAreasInteres($conexion);
                                 <td><?= htmlspecialchars($g['nombre_facultad']) ?></td>
                                 <td><?= htmlspecialchars($g['nombre_lider'] ?? '-') ?></td>
                                 <td><small><?= htmlspecialchars($g['colaboradores'] ?? '-') ?></small></td>
+                                <?php if (tienePermiso(ROLES_GESTION_GRUPO)): ?>
+                                <td class="text-end">
+                                    <a href="grupo.php?nombre=<?= urlencode($g['nombre']) ?>" class="btn btn-sm btn-outline-success">
+                                        <i class="bi bi-people"></i> Colaboradores
+                                    </a>
+                                </td>
+                                <?php endif; ?>
                             </tr>
                             <?php endforeach; ?>
                         </tbody>
@@ -386,6 +451,193 @@ $areas = verAreasInteres($conexion);
             </div>
         </div>
         <?php endif; ?>
+
+        <!-- CONSULTAS ESPECIALES -->
+        <div class="tab-pane fade <?= $tabActiva === 'consultas' ? 'show active' : '' ?>" id="tab-consultas">
+            <div class="row g-4">
+
+                <!-- CE1: Proyectos de un profesor -->
+                <div class="col-12">
+                    <div class="card card-dashboard p-4" id="ce1">
+                        <h5 class="mb-1"><span class="badge bg-primary me-2">1</span>Proyectos en los que participa un profesor</h5>
+                        <p class="text-muted small mb-3">Proyectos en los que el profesor está vinculado actualmente (incorporado y sin retiro vigente).</p>
+                        <form method="GET" action="#ce1" class="row g-2 align-items-end mb-3">
+                            <input type="hidden" name="consulta" value="ce1">
+                            <div class="col-md-8">
+                                <label class="form-label small">Profesor</label>
+                                <select name="ce1_cedula" class="form-select form-select-sm" required>
+                                    <option value="">Seleccione un profesor...</option>
+                                    <?php foreach ($listaProfesores as $lp): ?>
+                                        <option value="<?= $lp['cedula'] ?>" <?= (string)$lp['cedula'] === (string)$ce1Cedula ? 'selected' : '' ?>>
+                                            <?= htmlspecialchars($lp['nombre']) ?> (<?= $lp['cedula'] ?>)
+                                        </option>
+                                    <?php endforeach; ?>
+                                </select>
+                            </div>
+                            <div class="col-md-4"><button class="btn btn-sm btn-primary w-100">Consultar</button></div>
+                        </form>
+                        <?php if ($ce1Resultado !== null): ?>
+                            <?php if (empty($ce1Resultado)): ?>
+                                <div class="alert alert-info mb-0">El profesor no participa actualmente en ningún proyecto.</div>
+                            <?php else: ?>
+                            <div class="table-responsive">
+                                <table class="table table-hover table-sm align-middle mb-0">
+                                    <thead class="table-light">
+                                        <tr><th>Cód.</th><th>Proyecto</th><th>Inicio</th><th>Fin</th><th>Incorporación</th><th>Retiro</th></tr>
+                                    </thead>
+                                    <tbody>
+                                        <?php foreach ($ce1Resultado as $r): ?>
+                                        <tr>
+                                            <td><?= $r['codigo'] ?></td>
+                                            <td><strong><?= htmlspecialchars($r['nombre']) ?></strong></td>
+                                            <td><?= $r['fecha_inicio'] ?></td>
+                                            <td><?= $r['fecha_fin'] ?></td>
+                                            <td><?= $r['fecha_incorporacion'] ?></td>
+                                            <td><?= $r['fecha_retiro'] ?? '<span class="text-muted">—</span>' ?></td>
+                                        </tr>
+                                        <?php endforeach; ?>
+                                    </tbody>
+                                </table>
+                            </div>
+                            <?php endif; ?>
+                        <?php endif; ?>
+                    </div>
+                </div>
+
+                <!-- CE2: Proyectos activos y terminados por facultad -->
+                <div class="col-12">
+                    <div class="card card-dashboard p-4" id="ce2">
+                        <h5 class="mb-1"><span class="badge bg-primary me-2">2</span>Proyectos activos y terminados por facultad</h5>
+                        <p class="text-muted small mb-3">Estado de los proyectos ya iniciados, agrupados por facultad.</p>
+                        <form method="GET" action="#ce2" class="row g-2 align-items-end mb-3">
+                            <input type="hidden" name="consulta" value="ce2">
+                            <div class="col-md-8">
+                                <label class="form-label small">Facultad</label>
+                                <select name="ce2_facultad" class="form-select form-select-sm">
+                                    <option value="">Todas las facultades</option>
+                                    <?php foreach ($todasFacultades as $f): ?>
+                                        <option value="<?= htmlspecialchars($f['nombre']) ?>" <?= $f['nombre'] === $ce2Facultad ? 'selected' : '' ?>><?= htmlspecialchars($f['nombre']) ?></option>
+                                    <?php endforeach; ?>
+                                </select>
+                            </div>
+                            <div class="col-md-4"><button class="btn btn-sm btn-primary w-100">Consultar</button></div>
+                        </form>
+                        <?php if ($ce2Resultado !== null): ?>
+                            <?php if (empty($ce2Resultado)): ?>
+                                <div class="alert alert-info mb-0">No hay proyectos iniciados para la selección.</div>
+                            <?php else: ?>
+                            <?php
+                                $ce2Activos    = count(array_filter($ce2Resultado, fn($r) => $r['estado'] === ESTADO_ACTIVO));
+                                $ce2Terminados = count($ce2Resultado) - $ce2Activos;
+                            ?>
+                            <div class="mb-2">
+                                <span class="badge bg-success">Activos: <?= $ce2Activos ?></span>
+                                <span class="badge bg-secondary">Terminados: <?= $ce2Terminados ?></span>
+                            </div>
+                            <div class="table-responsive">
+                                <table class="table table-hover table-sm align-middle mb-0">
+                                    <thead class="table-light">
+                                        <tr><th>Facultad</th><th>Cód.</th><th>Proyecto</th><th>Inicio</th><th>Fin</th><th>Estado</th></tr>
+                                    </thead>
+                                    <tbody>
+                                        <?php foreach ($ce2Resultado as $r): ?>
+                                        <tr>
+                                            <td><?= htmlspecialchars($r['facultad']) ?></td>
+                                            <td><?= $r['codigo_proyecto'] ?></td>
+                                            <td><strong><?= htmlspecialchars($r['proyecto']) ?></strong></td>
+                                            <td><?= $r['fecha_inicio'] ?></td>
+                                            <td><?= $r['fecha_fin'] ?></td>
+                                            <td><span class="badge bg-<?= colorEstado($r['estado']) ?>"><?= etiquetaEstado($r['estado']) ?></span></td>
+                                        </tr>
+                                        <?php endforeach; ?>
+                                    </tbody>
+                                </table>
+                            </div>
+                            <?php endif; ?>
+                        <?php endif; ?>
+                    </div>
+                </div>
+
+                <!-- CE3: Profesores de un grupo -->
+                <div class="col-lg-6">
+                    <div class="card card-dashboard p-4 h-100" id="ce3">
+                        <h5 class="mb-1"><span class="badge bg-primary me-2">3</span>Profesores de un grupo de investigación</h5>
+                        <p class="text-muted small mb-3">Líder y colaboradores del grupo seleccionado.</p>
+                        <form method="GET" action="#ce3" class="row g-2 align-items-end mb-3">
+                            <input type="hidden" name="consulta" value="ce3">
+                            <div class="col-md-8">
+                                <label class="form-label small">Grupo</label>
+                                <select name="ce3_grupo" class="form-select form-select-sm" required>
+                                    <option value="">Seleccione un grupo...</option>
+                                    <?php foreach ($todosGrupos as $g): ?>
+                                        <option value="<?= htmlspecialchars($g['nombre']) ?>" <?= $g['nombre'] === $ce3Grupo ? 'selected' : '' ?>><?= htmlspecialchars($g['nombre']) ?></option>
+                                    <?php endforeach; ?>
+                                </select>
+                            </div>
+                            <div class="col-md-4"><button class="btn btn-sm btn-primary w-100">Consultar</button></div>
+                        </form>
+                        <?php if ($ce3Resultado !== null): ?>
+                            <?php if (empty($ce3Resultado)): ?>
+                                <div class="alert alert-info mb-0">El grupo no tiene profesores registrados.</div>
+                            <?php else: ?>
+                            <div class="table-responsive">
+                                <table class="table table-hover table-sm align-middle mb-0">
+                                    <thead class="table-light"><tr><th>Nombre</th><th>Rol</th></tr></thead>
+                                    <tbody>
+                                        <?php foreach ($ce3Resultado as $r): ?>
+                                        <tr>
+                                            <td><strong><?= htmlspecialchars($r['nombre']) ?></strong></td>
+                                            <td><span class="badge bg-<?= $r['rol_en_grupo'] === 'Colaborador' ? 'info text-dark' : 'warning text-dark' ?>"><?= htmlspecialchars($r['rol_en_grupo']) ?></span></td>
+                                        </tr>
+                                        <?php endforeach; ?>
+                                    </tbody>
+                                </table>
+                            </div>
+                            <?php endif; ?>
+                        <?php endif; ?>
+                    </div>
+                </div>
+
+                <!-- CE4: Presupuesto de una facultad en un período -->
+                <div class="col-lg-6">
+                    <div class="card card-dashboard p-4 h-100" id="ce4">
+                        <h5 class="mb-1"><span class="badge bg-primary me-2">4</span>Presupuesto requerido por facultad</h5>
+                        <p class="text-muted small mb-3">Suma del presupuesto de los proyectos que se desarrollan dentro del período.</p>
+                        <form method="GET" action="#ce4" class="row g-2 align-items-end mb-3">
+                            <input type="hidden" name="consulta" value="ce4">
+                            <div class="col-12">
+                                <label class="form-label small">Facultad</label>
+                                <select name="ce4_facultad" class="form-select form-select-sm" required>
+                                    <option value="">Seleccione una facultad...</option>
+                                    <?php foreach ($todasFacultades as $f): ?>
+                                        <option value="<?= htmlspecialchars($f['nombre']) ?>" <?= $f['nombre'] === $ce4Facultad ? 'selected' : '' ?>><?= htmlspecialchars($f['nombre']) ?></option>
+                                    <?php endforeach; ?>
+                                </select>
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label small">Desde</label>
+                                <input type="date" name="ce4_desde" class="form-control form-control-sm" value="<?= htmlspecialchars($ce4Desde) ?>" required>
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label small">Hasta</label>
+                                <input type="date" name="ce4_hasta" class="form-control form-control-sm" value="<?= htmlspecialchars($ce4Hasta) ?>" required>
+                            </div>
+                            <div class="col-md-4"><button class="btn btn-sm btn-primary w-100">Consultar</button></div>
+                        </form>
+                        <?php if ($ce4Error): ?>
+                            <div class="alert alert-danger mb-0"><?= htmlspecialchars($ce4Error) ?></div>
+                        <?php elseif ($ce4Resultado !== null): ?>
+                            <div class="p-3 rounded bg-light text-center">
+                                <small class="text-muted d-block"><?= htmlspecialchars($ce4Resultado['facultad']) ?> · <?= htmlspecialchars($ce4Desde) ?> al <?= htmlspecialchars($ce4Hasta) ?></small>
+                                <h3 class="fw-bold text-primary mb-0">$<?= number_format((float)$ce4Resultado['presupuesto_requerido'], 0, ',', '.') ?></h3>
+                                <small class="text-muted"><?= (int)$ce4Resultado['cantidad_proyectos'] ?> proyecto(s) en el período</small>
+                            </div>
+                        <?php endif; ?>
+                    </div>
+                </div>
+
+            </div>
+        </div>
     </div>
 </div>
 
