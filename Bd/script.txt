@@ -1,0 +1,287 @@
+-- =========================================================
+-- 0. SELECCIÓN Y CODIFICACIÓN DE LA BASE DE DATOS
+-- =========================================================
+CREATE DATABASE IF NOT EXISTS `investigacionud` 
+CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+
+USE `investigacionud`;
+
+ALTER DATABASE `investigacionud` 
+CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+
+-- =========================================================
+-- 1. CONVERSIÓN DE TABLAS A UTF8MB4 Y ACTUALIZACIÓN DE ROL
+-- =========================================================
+ALTER TABLE `areai` CONVERT TO CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+ALTER TABLE `colaborar` CONVERT TO CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+ALTER TABLE `conformar` CONVERT TO CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+ALTER TABLE `estudiante` CONVERT TO CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+ALTER TABLE `facultad` CONVERT TO CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+ALTER TABLE `grupo_investigacion` CONVERT TO CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+ALTER TABLE `participar` CONVERT TO CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+ALTER TABLE `profesor` CONVERT TO CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+ALTER TABLE `proyecto` CONVERT TO CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+ALTER TABLE `sede` CONVERT TO CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+ALTER TABLE `telefono_facultad` CONVERT TO CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+ALTER TABLE `titulo_profesor` CONVERT TO CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+ALTER TABLE `usuarios` CONVERT TO CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+
+ALTER TABLE `usuarios` 
+MODIFY `rol` ENUM('estudiante','profesor','lider','decano','admin') NOT NULL;
+
+-- =========================================================
+-- 2. INSERCIÓN DE LOS 10 DOCENTES Y USUARIOS LÍDERES
+-- =========================================================
+INSERT IGNORE INTO `profesor` (`cedula`, `nombre`, `anios_expe_inve`) VALUES
+(101031, 'Sebastián Alejandro Rincón', 9),
+(101032, 'Valentina Gómez Palacio', 7),
+(101033, 'Andrés Felipe Castañeda', 11),
+(101034, 'Mariana Sofía Duarte', 6),
+(101035, 'Juan Pablo Aristizábal', 13),
+(101036, 'Camila Andrea Quintero', 8),
+(101037, 'David Santiago Bermúdez', 10),
+(101038, 'Laura Cristina Mejía', 5),
+(101039, 'Nicolás Eduardo Bohórquez', 12),
+(101040, 'Daniela Fernanda Orozco', 7);
+
+INSERT IGNORE INTO `usuarios` (`usuario`, `password`, `rol`, `codigo_estudiante`, `cedula_profesor`, `Activo`) VALUES
+('101031', '$2y$12$7j31MLv18mWpelcRqZu6oedvazmdbKr5KxA9EMtUzTS1KnkqxROui', 'lider', NULL, 101031, 'S'),
+('101032', '$2y$12$7j31MLv18mWpelcRqZu6oedvazmdbKr5KxA9EMtUzTS1KnkqxROui', 'lider', NULL, 101032, 'S'),
+('101033', '$2y$12$7j31MLv18mWpelcRqZu6oedvazmdbKr5KxA9EMtUzTS1KnkqxROui', 'lider', NULL, 101033, 'S'),
+('101034', '$2y$12$7j31MLv18mWpelcRqZu6oedvazmdbKr5KxA9EMtUzTS1KnkqxROui', 'lider', NULL, 101034, 'S'),
+('101035', '$2y$12$7j31MLv18mWpelcRqZu6oedvazmdbKr5KxA9EMtUzTS1KnkqxROui', 'lider', NULL, 101035, 'S'),
+('101036', '$2y$12$7j31MLv18mWpelcRqZu6oedvazmdbKr5KxA9EMtUzTS1KnkqxROui', 'lider', NULL, 101036, 'S'),
+('101037', '$2y$12$7j31MLv18mWpelcRqZu6oedvazmdbKr5KxA9EMtUzTS1KnkqxROui', 'lider', NULL, 101037, 'S'),
+('101038', '$2y$12$7j31MLv18mWpelcRqZu6oedvazmdbKr5KxA9EMtUzTS1KnkqxROui', 'lider', NULL, 101038, 'S'),
+('101039', '$2y$12$7j31MLv18mWpelcRqZu6oedvazmdbKr5KxA9EMtUzTS1KnkqxROui', 'lider', NULL, 101039, 'S'),
+('101040', '$2y$12$7j31MLv18mWpelcRqZu6oedvazmdbKr5KxA9EMtUzTS1KnkqxROui', 'lider', NULL, 101040, 'S');
+
+-- =========================================================
+-- 3. VISTAS (VIEW)
+-- =========================================================
+
+-- Proyectos con su grupo, facultad y estado
+CREATE OR REPLACE VIEW vista_proyectos AS  
+SELECT 
+    p.nombre AS proyecto,    
+    p.codigo,    
+    p.valor_presupuesto AS presupuesto,    
+    p.fecha_inicio,   
+    p.fecha_fin,    
+    g.nombre AS grupo,   
+    g.nombre_facultad AS facultad,    
+    CASE        
+        WHEN p.fecha_inicio > CURRENT_DATE THEN 'PROGRAMADO'
+        WHEN p.fecha_fin > CURRENT_DATE THEN 'ACTIVO'
+        ELSE 'TERMINADO'   
+    END AS estado 
+FROM proyecto p 
+JOIN grupo_investigacion g ON g.nombre = p.nombre_grupo_investigacion;
+
+-- Facultades con su sede y su decano
+CREATE OR REPLACE VIEW vista_facultades AS  
+SELECT 
+    f.nombre AS facultad,     
+    s.sede,   
+    d.nombre AS decano 
+FROM facultad f 
+JOIN sede s ON s.codigo = f.cod_sede 
+JOIN profesor d ON d.cedula = f.cedula_profesor;
+
+-- Grupos de investigación con su facultad y su líder
+CREATE OR REPLACE VIEW vista_grupos AS  
+SELECT 
+    g.nombre AS grupo,     
+    g.codigo,    
+    g.nombre_facultad AS facultad,    
+    p.nombre AS lider 
+FROM grupo_investigacion g 
+JOIN profesor p ON p.cedula = g.cedula_profesor;
+
+-- Profesores de cada grupo (líder y colaboradores, sin repetir)
+CREATE OR REPLACE VIEW vista_profesores_grupo AS  
+SELECT 
+    g.nombre AS grupo, 
+    p.nombre AS profesor  
+FROM grupo_investigacion g 
+JOIN profesor p ON p.cedula = g.cedula_profesor 
+UNION  
+SELECT 
+    c.nombre_grupo_investigacion, 
+    p.nombre 
+FROM colaborar c 
+JOIN profesor p ON p.cedula = c.cedula_profesor;
+
+-- =========================================================
+-- 4. PROCEDIMIENTOS ALMACENADOS
+-- =========================================================
+DROP PROCEDURE IF EXISTS sp_registrar_participacion;
+DROP PROCEDURE IF EXISTS sp_retirar_profesor;
+
+DELIMITER $$
+
+CREATE PROCEDURE sp_registrar_participacion(
+    IN p_nombre_proyecto VARCHAR(100),
+    IN p_cedula          BIGINT,
+    IN p_dedicacion      INT
+)
+BEGIN
+    INSERT INTO participar (nombre_proyecto, cedula_profesor, fecha_incorporacion, fecha_retiro, dedicacion)
+    VALUES (p_nombre_proyecto, p_cedula, CURDATE(), NULL, p_dedicacion);
+END$$
+
+CREATE PROCEDURE sp_retirar_profesor(
+    IN p_nombre_proyecto VARCHAR(100),
+    IN p_cedula          BIGINT
+)
+BEGIN
+    UPDATE participar
+    SET fecha_retiro = CURDATE()
+    WHERE nombre_proyecto = p_nombre_proyecto
+      AND cedula_profesor = p_cedula
+      AND fecha_retiro IS NULL;
+
+    IF ROW_COUNT() = 0 THEN
+        SIGNAL SQLSTATE '45000'
+        SET MESSAGE_TEXT = 'El profesor no tiene una participación activa en ese proyecto';
+    END IF;
+END$$
+
+DELIMITER ;
+
+-- =========================================================
+-- 5. TRIGGERS
+-- =========================================================
+DROP TRIGGER IF EXISTS trg_participar_insert;
+DROP TRIGGER IF EXISTS trg_participar_update;
+
+DELIMITER $$
+
+CREATE TRIGGER trg_participar_insert
+BEFORE INSERT ON participar
+FOR EACH ROW
+BEGIN
+    IF NEW.dedicacion <= 0 THEN
+        SIGNAL SQLSTATE '45000'
+        SET MESSAGE_TEXT = 'La dedicación debe ser un número entero positivo';
+    END IF;
+
+    IF NEW.fecha_retiro IS NOT NULL AND NEW.fecha_retiro < NEW.fecha_incorporacion THEN
+        SIGNAL SQLSTATE '45000'
+        SET MESSAGE_TEXT = 'La fecha de retiro no puede ser anterior a la fecha de incorporación';
+    END IF;
+END$$
+
+CREATE TRIGGER trg_participar_update
+BEFORE UPDATE ON participar
+FOR EACH ROW
+BEGIN
+    IF NEW.dedicacion <= 0 THEN
+        SIGNAL SQLSTATE '45000'
+        SET MESSAGE_TEXT = 'La dedicación debe ser un número entero positivo';
+    END IF;
+
+    IF NEW.fecha_retiro IS NOT NULL AND NEW.fecha_retiro < NEW.fecha_incorporacion THEN
+        SIGNAL SQLSTATE '45000'
+        SET MESSAGE_TEXT = 'La fecha de retiro no puede ser anterior a la fecha de incorporación';
+    END IF;
+END$$
+
+DELIMITER ;
+
+-- =========================================================
+-- 6. ROLES Y PRIVILEGIOS (RBAC)
+-- =========================================================
+CREATE ROLE IF NOT EXISTS
+    'invitado',
+    'estudiante',
+    'profesor',
+    'lider',
+    'decano',
+    'admin';
+
+-- Lectura para login()
+GRANT SELECT (id, usuario, password, rol, cedula_profesor, codigo_estudiante, Activo)
+ON investigacionud.usuarios
+TO 'invitado', 'estudiante', 'profesor', 'lider', 'decano', 'admin';
+
+-- Lectura pública en tablas y vistas
+GRANT SELECT ON investigacionud.proyecto            TO 'invitado', 'estudiante', 'profesor', 'lider', 'decano', 'admin';
+GRANT SELECT ON investigacionud.conformar           TO 'invitado', 'estudiante', 'profesor', 'lider', 'decano', 'admin';
+GRANT SELECT ON investigacionud.participar          TO 'invitado', 'estudiante', 'profesor', 'lider', 'decano', 'admin';
+GRANT SELECT ON investigacionud.facultad            TO 'invitado', 'estudiante', 'profesor', 'lider', 'decano', 'admin';
+GRANT SELECT ON investigacionud.telefono_facultad   TO 'invitado', 'estudiante', 'profesor', 'lider', 'decano', 'admin';
+GRANT SELECT ON investigacionud.sede                TO 'invitado', 'estudiante', 'profesor', 'lider', 'decano', 'admin';
+GRANT SELECT ON investigacionud.grupo_investigacion TO 'invitado', 'estudiante', 'profesor', 'lider', 'decano', 'admin';
+GRANT SELECT ON investigacionud.colaborar           TO 'invitado', 'estudiante', 'profesor', 'lider', 'decano', 'admin';
+GRANT SELECT ON investigacionud.areai               TO 'invitado', 'estudiante', 'profesor', 'lider', 'decano', 'admin';
+GRANT SELECT ON investigacionud.estudiante          TO 'invitado', 'estudiante', 'profesor', 'lider', 'decano', 'admin';
+
+-- Lectura sobre las 4 vistas
+GRANT SELECT ON investigacionud.vista_proyectos        TO 'invitado', 'estudiante', 'profesor', 'lider', 'decano', 'admin';
+GRANT SELECT ON investigacionud.vista_facultades       TO 'invitado', 'estudiante', 'profesor', 'lider', 'decano', 'admin';
+GRANT SELECT ON investigacionud.vista_grupos           TO 'invitado', 'estudiante', 'profesor', 'lider', 'decano', 'admin';
+GRANT SELECT ON investigacionud.vista_profesores_grupo TO 'invitado', 'estudiante', 'profesor', 'lider', 'decano', 'admin';
+
+-- Lectura mínima de profesor para los JOIN públicos
+GRANT SELECT (cedula, nombre) ON investigacionud.profesor
+TO 'invitado', 'estudiante', 'profesor', 'lider';
+
+-- Lectura completa de profesores y títulos (Decano y Admin)
+GRANT SELECT ON investigacionud.profesor        TO 'decano', 'admin';
+GRANT SELECT ON investigacionud.titulo_profesor TO 'decano', 'admin';
+
+-- Inserción de Proyectos (Profesor, Líder, Decano, Admin)
+GRANT INSERT ON investigacionud.proyecto   TO 'profesor', 'lider', 'decano', 'admin';
+GRANT INSERT ON investigacionud.conformar  TO 'profesor', 'lider', 'decano', 'admin';
+GRANT INSERT ON investigacionud.participar TO 'profesor', 'lider', 'decano', 'admin';
+
+-- Inserción de Grupos y Áreas de Interés (Líder, Decano, Admin)
+GRANT INSERT ON investigacionud.grupo_investigacion TO 'lider', 'decano', 'admin';
+GRANT INSERT ON investigacionud.colaborar           TO 'lider', 'decano', 'admin';
+GRANT INSERT ON investigacionud.areai               TO 'lider', 'decano', 'admin';
+
+-- Inserción de Profesores y Sedes (Decano, Admin)
+GRANT INSERT ON investigacionud.profesor        TO 'decano', 'admin';
+GRANT INSERT ON investigacionud.titulo_profesor TO 'decano', 'admin';
+GRANT INSERT ON investigacionud.sede            TO 'decano', 'admin';
+
+-- Inserción de Facultades (Solo Admin)
+GRANT INSERT ON investigacionud.facultad          TO 'admin';
+GRANT INSERT ON investigacionud.telefono_facultad TO 'admin';
+
+-- Ejecución de Procedimientos Almacenados (Profesor, Líder, Decano, Admin)
+GRANT EXECUTE ON PROCEDURE investigacionud.sp_registrar_participacion TO 'profesor', 'lider', 'decano', 'admin';
+GRANT EXECUTE ON PROCEDURE investigacionud.sp_retirar_profesor        TO 'profesor', 'lider', 'decano', 'admin';
+GRANT UPDATE (fecha_retiro) ON investigacionud.participar             TO 'profesor', 'lider', 'decano', 'admin';
+
+-- Control total para Admin
+GRANT SELECT, INSERT, UPDATE, DELETE, EXECUTE
+ON investigacionud.*
+TO 'admin';
+
+-- =========================================================
+-- 7. USUARIOS DE CONEXIÓN PARA PHP Y ASIGNACIÓN DE ROLES
+-- =========================================================
+CREATE USER IF NOT EXISTS 'app_invitado'@'localhost'   IDENTIFIED BY 'Invitado_UD_2026!';
+CREATE USER IF NOT EXISTS 'app_estudiante'@'localhost' IDENTIFIED BY 'Estudiante_UD_2026!';
+CREATE USER IF NOT EXISTS 'app_profesor'@'localhost'   IDENTIFIED BY 'Profesor_UD_2026!';
+CREATE USER IF NOT EXISTS 'app_lider'@'localhost'      IDENTIFIED BY 'Lider_UD_2026!';
+CREATE USER IF NOT EXISTS 'app_decano'@'localhost'     IDENTIFIED BY 'Decano_UD_2026!';
+CREATE USER IF NOT EXISTS 'app_admin'@'localhost'      IDENTIFIED BY 'Admin_UD_2026!';
+
+GRANT 'invitado'   TO 'app_invitado'@'localhost';
+GRANT 'estudiante' TO 'app_estudiante'@'localhost';
+GRANT 'profesor'   TO 'app_profesor'@'localhost';
+GRANT 'lider'      TO 'app_lider'@'localhost';
+GRANT 'decano'     TO 'app_decano'@'localhost';
+GRANT 'admin'      TO 'app_admin'@'localhost';
+
+SET DEFAULT ROLE 'invitado'   TO 'app_invitado'@'localhost';
+SET DEFAULT ROLE 'estudiante' TO 'app_estudiante'@'localhost';
+SET DEFAULT ROLE 'profesor'   TO 'app_profesor'@'localhost';
+SET DEFAULT ROLE 'lider'      TO 'app_lider'@'localhost';
+SET DEFAULT ROLE 'decano'     TO 'app_decano'@'localhost';
+SET DEFAULT ROLE 'admin'      TO 'app_admin'@'localhost';
+
+FLUSH PRIVILEGES;

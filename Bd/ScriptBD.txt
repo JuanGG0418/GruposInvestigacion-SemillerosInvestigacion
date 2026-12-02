@@ -1,0 +1,677 @@
+CREATE DATABASE proyecto_investigacion
+    CHARACTER SET utf8mb4
+    COLLATE utf8mb4_unicode_ci;
+
+USE proyecto_investigacion;
+
+
+-- =========================================================
+-- 1. ESTRUCTURA
+-- =========================================================
+
+CREATE TABLE sede (
+    codigo int NOT NULL,
+    sede varchar(100) NOT NULL,
+    PRIMARY KEY (codigo)
+);
+
+CREATE TABLE profesor (
+    cedula bigint NOT NULL,
+    nombre varchar(100) NOT NULL,
+    anios_expe_inve int NOT NULL,
+    PRIMARY KEY (cedula)
+);
+
+CREATE TABLE titulo_profesor (
+    titulo varchar(150) NOT NULL,
+    cedula bigint NOT NULL,
+    PRIMARY KEY (titulo, cedula),
+    FOREIGN KEY (cedula) REFERENCES profesor(cedula)
+);
+
+CREATE TABLE facultad (
+    nombre varchar(100) NOT NULL,
+    cod_sede int NOT NULL,
+    cedula_profesor bigint NOT NULL,
+    PRIMARY KEY (nombre),
+    FOREIGN KEY (cod_sede) REFERENCES sede(codigo),
+    FOREIGN KEY (cedula_profesor) REFERENCES profesor(cedula)
+);
+
+CREATE TABLE telefono_facultad (
+    nombre varchar(100) NOT NULL,
+    telefono bigint NOT NULL,
+    PRIMARY KEY (nombre, telefono),
+    FOREIGN KEY (nombre) REFERENCES facultad(nombre)
+);
+
+CREATE TABLE estudiante (
+    codigo bigint NOT NULL,
+    nombre varchar(100) NOT NULL,
+    nombre_facultad varchar(100) NOT NULL,
+    PRIMARY KEY (codigo),
+    FOREIGN KEY (nombre_facultad) REFERENCES facultad(nombre)
+);
+
+CREATE TABLE areai (
+    codigo int NOT NULL,
+    area_interes varchar(100) NOT NULL,
+    PRIMARY KEY (codigo)
+);
+
+
+CREATE TABLE grupo_investigacion (
+    nombre varchar(100) NOT NULL,
+    codigo int NOT NULL,
+    cod_area_interes int NOT NULL,
+    cedula_profesor bigint NOT NULL,
+    nombre_facultad varchar(100) NOT NULL,
+    PRIMARY KEY (nombre),
+    FOREIGN KEY (cedula_profesor) REFERENCES profesor(cedula),
+    FOREIGN KEY (nombre_facultad) REFERENCES facultad(nombre),
+    FOREIGN KEY (cod_area_interes) REFERENCES areai(codigo)
+);
+
+CREATE TABLE colaborar (
+    nombre_grupo_investigacion varchar(100) NOT NULL,
+    cedula_profesor bigint NOT NULL,
+    PRIMARY KEY (nombre_grupo_investigacion, cedula_profesor),
+    FOREIGN KEY (nombre_grupo_investigacion) REFERENCES grupo_investigacion(nombre),
+    FOREIGN KEY (cedula_profesor) REFERENCES profesor(cedula)
+);
+
+CREATE TABLE proyecto (
+    nombre varchar(100) NOT NULL,
+    codigo int NOT NULL,
+    valor_presupuesto decimal(15,2) NOT NULL,
+    fecha_inicio date NOT NULL,
+    fecha_fin date NOT NULL,
+    nombre_grupo_investigacion varchar(100) NOT NULL,
+    PRIMARY KEY (nombre),
+    FOREIGN KEY (nombre_grupo_investigacion) REFERENCES grupo_investigacion(nombre)
+);
+
+CREATE TABLE conformar (
+    codigo_estudiante bigint NOT NULL,
+    nombre_proyecto varchar(100) NOT NULL,
+    PRIMARY KEY (codigo_estudiante, nombre_proyecto),
+    FOREIGN KEY (codigo_estudiante) REFERENCES estudiante(codigo),
+    FOREIGN KEY (nombre_proyecto) REFERENCES proyecto(nombre)
+);
+
+CREATE TABLE participar (
+    nombre_proyecto varchar(100) NOT NULL,
+    cedula_profesor bigint NOT NULL,
+    fecha_incorporacion date NOT NULL,
+    fecha_retiro date NULL,
+    dedicacion int NOT NULL,
+    PRIMARY KEY (nombre_proyecto, cedula_profesor),
+    FOREIGN KEY (nombre_proyecto) REFERENCES proyecto(nombre),
+    FOREIGN KEY (cedula_profesor) REFERENCES profesor(cedula)
+);
+
+CREATE TABLE usuarios (
+    id int NOT NULL AUTO_INCREMENT,
+    usuario varchar(50) NOT NULL,
+    password varchar(255) NOT NULL,
+    rol varchar(20) NOT NULL,
+    cedula_profesor bigint NULL,
+    codigo_estudiante bigint NULL,
+    Activo char(1) NOT NULL DEFAULT 'S',
+    PRIMARY KEY (id),
+    UNIQUE (usuario),
+    UNIQUE (cedula_profesor),
+    UNIQUE (codigo_estudiante),
+    FOREIGN KEY (cedula_profesor) REFERENCES profesor(cedula),
+    FOREIGN KEY (codigo_estudiante) REFERENCES estudiante(codigo),
+    CHECK (rol IN ('ADMIN', 'ESTUDIANTE', 'PROFESOR', 'LIDER', 'DECANO')),
+    CHECK (Activo IN ('S', 'N')),
+    CHECK (
+        (rol = 'ADMIN' AND cedula_profesor IS NULL AND codigo_estudiante IS NULL)
+        OR (rol = 'ESTUDIANTE' AND cedula_profesor IS NULL AND codigo_estudiante IS NOT NULL)
+        OR (rol IN ('PROFESOR', 'LIDER', 'DECANO') AND cedula_profesor IS NOT NULL AND codigo_estudiante IS NULL)
+    )
+);
+
+
+-- =========================================================
+-- 2. DATOS
+-- =========================================================
+
+INSERT INTO sede (codigo, sede) VALUES
+(1, 'Sede Central'),
+(2, 'Sede Ingeniería'),
+(3, 'Sede Ciencias'),
+(4, 'Sede Tecnológica'),
+(5, 'Sede Innovación'),
+(6, 'Sede Sur'),
+(7, 'Sede Norte'),
+(8, 'Sede Oriente'),
+(9, 'Sede Occidente'),
+(10, 'Sede Sabana'),
+(11, 'Sede Artes'),
+(12, 'Sede Ambiente'),
+(13, 'Sede Salud'),
+(14, 'Sede Humanidades'),
+(15, 'Sede Posgrados'),
+(16, 'Sede Laboratorios'),
+(17, 'Sede Robótica'),
+(18, 'Sede Datos'),
+(19, 'Sede Sostenibilidad'),
+(20, 'Sede Campus Principal');
+
+INSERT INTO profesor (cedula, nombre, anios_expe_inve) VALUES
+(101001, 'Carlos Andrés Mendoza', 12),
+(101002, 'María Fernanda Rojas', 9),
+(101003, 'Jorge Enrique Vargas', 15),
+(101004, 'Laura Patricia Gómez', 7),
+(101005, 'Diego Alejandro Torres', 11),
+(101006, 'Sandra Milena Castro', 6),
+(101007, 'Andrés Felipe Herrera', 14),
+(101008, 'Claudia Marcela Ortiz', 8),
+(101009, 'Ricardo José Ramírez', 10),
+(101010, 'Diana Carolina Silva', 5),
+(101011, 'Fernando Antonio Pardo', 18),
+(101012, 'Paola Andrea Morales', 7),
+(101013, 'Mauricio Esteban Suárez', 13),
+(101014, 'Natalia Sofía León', 4),
+(101015, 'Humberto Luis Navarro', 16),
+(101016, 'Juliana Isabel Cortés', 9),
+(101017, 'Sebastián David Acosta', 6),
+(101018, 'Valentina Lucía Quintero', 10),
+(101019, 'Óscar Eduardo Medina', 12),
+(101020, 'Camila Andrea Bernal', 5);
+
+INSERT INTO titulo_profesor (titulo, cedula) VALUES
+('Ingeniero de Sistemas', 101001),
+('Magíster en Ciencias de la Computación', 101001),
+('Ingeniera Electrónica', 101002),
+('Doctor en Ingeniería', 101003),
+('Matemática Pura', 101004),
+('Magíster en Estadística Aplicada', 101004),
+('Ingeniero Industrial', 101005),
+('Doctor en Ciencias Físicas', 101006),
+('Ingeniero de Software', 101007),
+('Magíster en Inteligencia Artificial', 101007),
+('Licenciada en Química', 101008),
+('Ingeniero Mecatrónico', 101009),
+('Doctora en Educación', 101010),
+('Ingeniero Eléctrico', 101011),
+('Magíster en Gestión de Datos', 101012),
+('Físico Teórico', 101013),
+('Ingeniera Ambiental', 101014),
+('Doctor en Matemáticas', 101015),
+('Magíster en Ciberseguridad', 101016),
+('Ingeniero en Telecomunicaciones', 101017);
+
+INSERT INTO facultad (nombre, cod_sede, cedula_profesor) VALUES
+('Facultad de Ingeniería', 2, 101001),
+('Facultad de Ciencias Matemáticas y Naturales', 3, 101004),
+('Facultad Tecnológica', 4, 101003),
+('Facultad de Ciencias de la Información', 18, 101007),
+('Facultad de Medio Ambiente', 12, 101014),
+('Facultad de Artes y Diseño', 11, 101010),
+('Facultad de Ciencias Básicas', 3, 101015),
+('Facultad de Robótica y Automatización', 17, 101009),
+('Facultad de Ciencias Exactas', 3, 101013),
+('Facultad de Sistemas y Redes', 2, 101016),
+('Facultad de Estudios Interdisciplinarios', 1, 101005),
+('Facultad de Energía y Potencia', 10, 101011),
+('Facultad de Bioingeniería', 13, 101002),
+('Facultad de Ciencias Aplicadas', 5, 101008),
+('Facultad de Innovación Digital', 5, 101012),
+('Facultad de Mecánica y Materiales', 16, 101019),
+('Facultad de Telecomunicaciones', 17, 101017),
+('Facultad de Analítica y Datos', 18, 101018),
+('Facultad de Sostenibilidad Urbana', 19, 101006),
+('Facultad de Posgrados en Tecnología', 15, 101020);
+
+INSERT INTO telefono_facultad (nombre, telefono) VALUES
+('Facultad de Ingeniería', 6013239301),
+('Facultad de Ingeniería', 6013239302),
+('Facultad de Ciencias Matemáticas y Naturales', 6013239303),
+('Facultad Tecnológica', 6013239304),
+('Facultad de Ciencias de la Información', 6013239305),
+('Facultad de Medio Ambiente', 6013239306),
+('Facultad de Artes y Diseño', 6013239307),
+('Facultad de Ciencias Básicas', 6013239308),
+('Facultad de Robótica y Automatización', 6013239309),
+('Facultad de Ciencias Exactas', 6013239310),
+('Facultad de Sistemas y Redes', 6013239311),
+('Facultad de Estudios Interdisciplinarios', 6013239312),
+('Facultad de Energía y Potencia', 6013239313),
+('Facultad de Bioingeniería', 6013239314),
+('Facultad de Ciencias Aplicadas', 6013239315),
+('Facultad de Innovación Digital', 6013239316),
+('Facultad de Mecánica y Materiales', 6013239317),
+('Facultad de Telecomunicaciones', 6013239318),
+('Facultad de Analítica y Datos', 6013239319),
+('Facultad de Sostenibilidad Urbana', 6013239320);
+
+INSERT INTO estudiante (codigo, nombre, nombre_facultad) VALUES
+(20261001, 'Mateo Alejandro Ruiz', 'Facultad de Ingeniería'),
+(20261002, 'Sofía Valentina Herrera', 'Facultad de Ciencias de la Información'),
+(20261003, 'Juan Sebastián Mora', 'Facultad Tecnológica'),
+(20261004, 'Isabella María Delgado', 'Facultad de Ciencias Matemáticas y Naturales'),
+(20261005, 'Samuel David Ospina', 'Facultad de Robótica y Automatización'),
+(20261006, 'Valeria Sofía Guzmán', 'Facultad de Analítica y Datos'),
+(20261007, 'Tomás Andrés Cárdenas', 'Facultad de Sistemas y Redes'),
+(20261008, 'Mariana Lucía Peñuela', 'Facultad de Medio Ambiente'),
+(20261009, 'Nicolás Felipe Rincón', 'Facultad de Ciencias Exactas'),
+(20261010, 'Salomé Andrea Cubillos', 'Facultad de Innovación Digital'),
+(20261011, 'Emiliano José Gaitán', 'Facultad de Mecánica y Materiales'),
+(20261012, 'Luciana Isabel Téllez', 'Facultad de Bioingeniería'),
+(20261013, 'Martín Esteban Franco', 'Facultad de Telecomunicaciones'),
+(20261014, 'Antonella Sofía Vega', 'Facultad de Artes y Diseño'),
+(20261015, 'Daniel Alejandro Niño', 'Facultad de Energía y Potencia'),
+(20261016, 'Sara Valentina Molina', 'Facultad de Ciencias Básicas'),
+(20261017, 'Gabriel Felipe Salazar', 'Facultad de Estudios Interdisciplinarios'),
+(20261018, 'Gabriela Andrea Cruz', 'Facultad de Ciencias Aplicadas'),
+(20261019, 'Cristian Camilo Roa', 'Facultad de Sostenibilidad Urbana'),
+(20261020, 'Laura Sofía Castellanos', 'Facultad de Posgrados en Tecnología');
+
+INSERT INTO areai (codigo, area_interes) VALUES
+(1, 'Inteligencia Artificial'),
+(2, 'Ciencia de Datos'),
+(3, 'Ingeniería de Software'),
+(4, 'Ciberseguridad'),
+(5, 'Robótica Autónoma'),
+(6, 'Internet de las Cosas'),
+(7, 'Computación Cuántica'),
+(8, 'Sistemas Distribuidos'),
+(9, 'Visión por Computador'),
+(10, 'Procesamiento de Lenguaje Natural'),
+(11, 'Energías Renovables'),
+(12, 'Modelado Matemático'),
+(13, 'Redes de Nueva Generación'),
+(14, 'Sostenibilidad Ambiental'),
+(15, 'Automatización Industrial'),
+(16, 'Computación Gráfica y Videojuegos'),
+(17, 'Bioinformática'),
+(18, 'Arquitectura de Computadores'),
+(19, 'Gestión del Conocimiento'),
+(20, 'Transformación Digital');
+
+INSERT INTO grupo_investigacion (nombre, codigo, cod_area_interes, cedula_profesor, nombre_facultad) VALUES
+('GI-IA Aplicada', 101, 1, 101007, 'Facultad de Ingeniería'),
+('GI-Datos y Analítica', 102, 2, 101004, 'Facultad de Ciencias Matemáticas y Naturales'),
+('GI-Ingeniería de Software', 103, 3, 101001, 'Facultad Tecnológica'),
+('GI-Seguridad Informática', 104, 4, 101016, 'Facultad de Sistemas y Redes'),
+('GI-Robótica Móvil', 105, 5, 101009, 'Facultad de Robótica y Automatización'),
+('GI-IoT y Sensores', 106, 6, 101017, 'Facultad de Telecomunicaciones'),
+('GI-Arquitecturas Cuánticas', 107, 7, 101013, 'Facultad de Ciencias Exactas'),
+('GI-Sistemas Distribuidos', 108, 8, 101003, 'Facultad Tecnológica'),
+('GI-Visión Artificial', 109, 9, 101012, 'Facultad de Innovación Digital'),
+('GI-PLN y Lingüística', 110, 10, 101010, 'Facultad de Artes y Diseño'),
+('GI-Energía Sostenible', 111, 11, 101011, 'Facultad de Energía y Potencia'),
+('GI-Modelos Matemáticos', 112, 12, 101015, 'Facultad de Ciencias Básicas'),
+('GI-Redes Avanzadas', 113, 13, 101017, 'Facultad de Telecomunicaciones'),
+('GI-Ecología y Datos', 114, 14, 101014, 'Facultad de Medio Ambiente'),
+('GI-Control y Procesos', 115, 15, 101019, 'Facultad de Mecánica y Materiales'),
+('GI-Interactivos y Gráficos', 116, 16, 101020, 'Facultad de Posgrados en Tecnología'),
+('GI-Biocomputación', 117, 17, 101002, 'Facultad de Bioingeniería'),
+('GI-Hardware y Sistemas', 118, 18, 101005, 'Facultad de Estudios Interdisciplinarios'),
+('GI-Información y Conocimiento', 119, 19, 101008, 'Facultad de Ciencias Aplicadas'),
+('GI-Innovación Pública', 120, 20, 101006, 'Facultad de Sostenibilidad Urbana');
+
+INSERT INTO colaborar (nombre_grupo_investigacion, cedula_profesor) VALUES
+('GI-IA Aplicada', 101001),
+('GI-IA Aplicada', 101012),
+('GI-Datos y Analítica', 101007),
+('GI-Datos y Analítica', 101018),
+('GI-Ingeniería de Software', 101003),
+('GI-Ingeniería de Software', 101016),
+('GI-Seguridad Informática', 101001),
+('GI-Robótica Móvil', 101019),
+('GI-IoT y Sensores', 101009),
+('GI-Arquitecturas Cuánticas', 101015),
+('GI-Sistemas Distribuidos', 101007),
+('GI-Visión Artificial', 101010),
+('GI-Energía Sostenible', 101014),
+('GI-Modelos Matemáticos', 101004),
+('GI-Redes Avanzadas', 101016),
+('GI-Ecología y Datos', 101018),
+('GI-Control y Procesos', 101011),
+('GI-Interactivos y Gráficos', 101012),
+('GI-Biocomputación', 101008),
+('GI-Hardware y Sistemas', 101013);
+
+INSERT INTO proyecto (nombre, codigo, valor_presupuesto, fecha_inicio, fecha_fin, nombre_grupo_investigacion) VALUES
+('Predicción Académica con IA', 201, 45000000.00, '2026-02-01', '2026-11-30', 'GI-IA Aplicada'),
+('Tablero de Indicadores Universitarios', 202, 32000000.00, '2026-01-15', '2026-10-30', 'GI-Datos y Analítica'),
+('Arquitectura Web Modular', 203, 28500000.00, '2026-03-01', '2026-12-15', 'GI-Ingeniería de Software'),
+('Detección de Intrusos en Red', 204, 54000000.00, '2026-02-10', '2026-12-20', 'GI-Seguridad Informática'),
+('Navegación Autónoma en Campus', 205, 78000000.00, '2026-01-20', '2026-11-25', 'GI-Robótica Móvil'),
+('Monitoreo Ambiental con IoT', 206, 39000000.00, '2026-03-10', '2026-12-10', 'GI-IoT y Sensores'),
+('Simulación de Circuitos Cuánticos', 207, 62000000.00, '2026-04-01', '2027-03-31', 'GI-Arquitecturas Cuánticas'),
+('Balanceo de Carga en Clúster', 208, 41000000.00, '2026-02-15', '2026-11-30', 'GI-Sistemas Distribuidos'),
+('Clasificación de Imágenes Médicas', 209, 67500000.00, '2026-01-10', '2026-12-01', 'GI-Visión Artificial'),
+('Resumen Automático de Tesis', 210, 25000000.00, '2026-03-05', '2026-10-15', 'GI-PLN y Lingüística'),
+('Microred Solar Académica', 211, 95000000.00, '2026-01-25', '2027-01-25', 'GI-Energía Sostenible'),
+('Optimización de Rutas Urbanas', 212, 34000000.00, '2026-04-10', '2026-12-18', 'GI-Modelos Matemáticos'),
+('Telemetría de Baja Latencia', 213, 48000000.00, '2026-02-20', '2026-11-20', 'GI-Redes Avanzadas'),
+('Calidad del Aire en Bogotá', 214, 51000000.00, '2026-03-01', '2026-12-28', 'GI-Ecología y Datos'),
+('Control PID en Brazos Mecánicos', 215, 43500000.00, '2026-01-30', '2026-11-15', 'GI-Control y Procesos'),
+('Simulador de Luz y Sombra 2D', 216, 22000000.00, '2026-05-01', '2026-11-30', 'GI-Interactivos y Gráficos'),
+('Análisis Genómico Computacional', 217, 71000000.00, '2026-02-05', '2027-02-05', 'GI-Biocomputación'),
+('Evaluación de Pipelines RISC', 218, 36000000.00, '2026-03-15', '2026-12-05', 'GI-Hardware y Sistemas'),
+('Repositorio Abierto de Datos', 219, 29500000.00, '2026-02-18', '2026-10-31', 'GI-Información y Conocimiento'),
+('Gobierno de Datos Abiertos', 220, 31000000.00, '2026-04-01', '2026-12-15', 'GI-Innovación Pública');
+
+INSERT INTO conformar (codigo_estudiante, nombre_proyecto) VALUES
+(20261001, 'Predicción Académica con IA'),
+(20261002, 'Tablero de Indicadores Universitarios'),
+(20261003, 'Arquitectura Web Modular'),
+(20261004, 'Optimización de Rutas Urbanas'),
+(20261005, 'Navegación Autónoma en Campus'),
+(20261006, 'Calidad del Aire en Bogotá'),
+(20261007, 'Detección de Intrusos en Red'),
+(20261008, 'Monitoreo Ambiental con IoT'),
+(20261009, 'Simulación de Circuitos Cuánticos'),
+(20261010, 'Resumen Automático de Tesis'),
+(20261011, 'Control PID en Brazos Mecánicos'),
+(20261012, 'Clasificación de Imágenes Médicas'),
+(20261013, 'Telemetría de Baja Latencia'),
+(20261014, 'Simulador de Luz y Sombra 2D'),
+(20261015, 'Microred Solar Académica'),
+(20261016, 'Evaluación de Pipelines RISC'),
+(20261017, 'Balanceo de Carga en Clúster'),
+(20261018, 'Repositorio Abierto de Datos'),
+(20261019, 'Gobierno de Datos Abiertos'),
+(20261020, 'Análisis Genómico Computacional');
+
+INSERT INTO participar (nombre_proyecto, cedula_profesor, fecha_incorporacion, fecha_retiro, dedicacion) VALUES
+('Predicción Académica con IA', 101007, '2026-02-01', NULL, 20),
+('Tablero de Indicadores Universitarios', 101004, '2026-01-15', '2026-09-30', 10),
+('Arquitectura Web Modular', 101001, '2026-03-01', NULL, 15),
+('Detección de Intrusos en Red', 101016, '2026-02-10', NULL, 25),
+('Navegación Autónoma en Campus', 101009, '2026-01-20', '2026-08-31', 20),
+('Monitoreo Ambiental con IoT', 101017, '2026-03-10', NULL, 15),
+('Simulación de Circuitos Cuánticos', 101013, '2026-04-01', NULL, 10),
+('Balanceo de Carga en Clúster', 101003, '2026-02-15', '2026-10-15', 20),
+('Clasificación de Imágenes Médicas', 101012, '2026-01-10', NULL, 30),
+('Resumen Automático de Tesis', 101010, '2026-03-05', '2026-09-20', 15),
+('Microred Solar Académica', 101011, '2026-01-25', NULL, 20),
+('Optimización de Rutas Urbanas', 101015, '2026-04-10', NULL, 12),
+('Telemetría de Baja Latencia', 101017, '2026-02-20', '2026-10-01', 18),
+('Calidad del Aire en Bogotá', 101014, '2026-03-01', NULL, 15),
+('Control PID en Brazos Mecánicos', 101019, '2026-01-30', '2026-07-31', 20),
+('Simulador de Luz y Sombra 2D', 101020, '2026-05-01', NULL, 25),
+('Análisis Genómico Computacional', 101002, '2026-02-05', NULL, 10),
+('Evaluación de Pipelines RISC', 101005, '2026-03-15', '2026-11-01', 15),
+('Repositorio Abierto de Datos', 101008, '2026-02-18', '2026-09-15', 20),
+('Gobierno de Datos Abiertos', 101006, '2026-04-01', NULL, 15);
+
+
+-- =========================================================
+-- 3. CONSULTAS
+-- =========================================================
+
+-- Consulta 1: proyectos en los que participa un profesor
+
+SELECT pa.cedula_profesor,
+       pr.nombre,
+       pr.codigo,
+       pr.fecha_inicio,
+       pr.fecha_fin,
+       pa.fecha_incorporacion,
+       pa.fecha_retiro
+FROM participar pa
+JOIN proyecto pr ON pr.nombre = pa.nombre_proyecto
+WHERE pa.cedula_profesor = 101002
+  AND pa.fecha_incorporacion <= CURDATE()
+  AND (pa.fecha_retiro IS NULL OR pa.fecha_retiro > CURDATE())
+ORDER BY pr.fecha_inicio;
+
+-- Consulta 2: proyectos activos y terminados de cada facultad
+
+SELECT f.nombre AS facultad,
+       pr.codigo AS codigo_proyecto,
+       pr.nombre AS proyecto,
+       pr.fecha_inicio,
+       pr.fecha_fin,
+       CASE
+           WHEN pr.fecha_fin <= CURDATE() THEN 'Terminado'
+           WHEN pr.fecha_inicio <= CURDATE() AND pr.fecha_fin > CURDATE() THEN 'Activo'
+       END AS estado
+FROM facultad f
+JOIN grupo_investigacion gi ON f.nombre = gi.nombre_facultad
+JOIN proyecto pr ON gi.nombre = pr.nombre_grupo_investigacion
+WHERE pr.fecha_inicio <= CURDATE()
+ORDER BY f.nombre, estado, pr.nombre;
+
+-- Consulta 3: profesores que pertenecen a un grupo de investigación
+
+SELECT DISTINCT
+       COALESCE(gi.nombre, c.nombre_grupo_investigacion) AS grupo,
+       p.cedula,
+       p.nombre,
+       CASE
+           WHEN gi.cedula_profesor IS NOT NULL AND c.cedula_profesor IS NOT NULL THEN 'Líder y Colaborador'
+           WHEN gi.cedula_profesor IS NOT NULL THEN 'Líder'
+           ELSE 'Colaborador'
+       END AS rol_en_grupo
+FROM profesor p
+LEFT JOIN grupo_investigacion gi
+       ON p.cedula = gi.cedula_profesor AND gi.nombre = 'GI-IA Aplicada'
+LEFT JOIN colaborar c
+       ON p.cedula = c.cedula_profesor AND c.nombre_grupo_investigacion = 'GI-IA Aplicada'
+WHERE gi.cedula_profesor IS NOT NULL
+   OR c.cedula_profesor IS NOT NULL;
+
+-- Consulta 4: presupuesto que requiere una facultad en un período
+
+SELECT f.nombre AS facultad,
+       COALESCE(SUM(pr.valor_presupuesto), 0.00) AS presupuesto_requerido
+FROM facultad f
+LEFT JOIN grupo_investigacion gi
+       ON f.nombre = gi.nombre_facultad
+LEFT JOIN proyecto pr
+       ON gi.nombre = pr.nombre_grupo_investigacion
+      AND pr.fecha_inicio <= '2026-06-30'
+      AND pr.fecha_fin >= '2026-01-01'
+WHERE f.nombre = 'Facultad de Ingeniería'
+GROUP BY f.nombre;
+
+
+-- =========================================================
+-- 4. VISTAS
+-- =========================================================
+
+CREATE VIEW vista_proyectos AS
+SELECT p.nombre AS proyecto,
+       p.codigo,
+       p.valor_presupuesto AS presupuesto,
+       p.fecha_inicio,
+       p.fecha_fin,
+       g.nombre AS grupo,
+       g.nombre_facultad AS facultad,
+       CASE
+           WHEN p.fecha_inicio > CURDATE() THEN 'PROGRAMADO'
+           WHEN p.fecha_fin > CURDATE() THEN 'ACTIVO'
+           ELSE 'TERMINADO'
+       END AS estado
+FROM proyecto p
+JOIN grupo_investigacion g ON g.nombre = p.nombre_grupo_investigacion;
+
+CREATE VIEW vista_facultades AS
+SELECT f.nombre AS facultad,
+       s.sede,
+       d.nombre AS decano
+FROM facultad f
+JOIN sede s ON s.codigo = f.cod_sede
+JOIN profesor d ON d.cedula = f.cedula_profesor;
+
+CREATE VIEW vista_grupos AS
+SELECT g.nombre AS grupo,
+       g.codigo,
+       g.nombre_facultad AS facultad,
+       p.nombre AS lider
+FROM grupo_investigacion g
+JOIN profesor p ON p.cedula = g.cedula_profesor;
+
+CREATE VIEW vista_profesores_grupo AS
+SELECT g.nombre AS grupo,
+       p.nombre AS profesor
+FROM grupo_investigacion g
+JOIN profesor p ON p.cedula = g.cedula_profesor
+UNION
+SELECT c.nombre_grupo_investigacion,
+       p.nombre
+FROM colaborar c
+JOIN profesor p ON p.cedula = c.cedula_profesor;
+
+SELECT * FROM vista_proyectos;
+SELECT * FROM vista_facultades;
+SELECT * FROM vista_grupos;
+SELECT * FROM vista_profesores_grupo;
+
+
+-- =========================================================
+-- 5. TRIGGERS
+-- =========================================================
+
+DELIMITER $$
+
+CREATE TRIGGER trg_participar_insert
+BEFORE INSERT ON participar
+FOR EACH ROW
+BEGIN
+    IF NEW.dedicacion <= 0 THEN
+        SIGNAL SQLSTATE '45000'
+        SET MESSAGE_TEXT = 'La dedicación debe ser un número entero positivo';
+    END IF;
+
+    IF NEW.fecha_retiro IS NOT NULL AND NEW.fecha_retiro < NEW.fecha_incorporacion THEN
+        SIGNAL SQLSTATE '45000'
+        SET MESSAGE_TEXT = 'La fecha de retiro no puede ser anterior a la fecha de incorporación';
+    END IF;
+END$$
+
+CREATE TRIGGER trg_participar_update
+BEFORE UPDATE ON participar
+FOR EACH ROW
+BEGIN
+    IF NEW.dedicacion <= 0 THEN
+        SIGNAL SQLSTATE '45000'
+        SET MESSAGE_TEXT = 'La dedicación debe ser un número entero positivo';
+    END IF;
+
+    IF NEW.fecha_retiro IS NOT NULL AND NEW.fecha_retiro < NEW.fecha_incorporacion THEN
+        SIGNAL SQLSTATE '45000'
+        SET MESSAGE_TEXT = 'La fecha de retiro no puede ser anterior a la fecha de incorporación';
+    END IF;
+END$$
+
+DELIMITER ;
+
+
+-- =========================================================
+-- 6. PROCEDIMIENTOS ALMACENADOS
+-- =========================================================
+
+DELIMITER $$
+
+CREATE PROCEDURE sp_registrar_participacion(
+    IN p_nombre_proyecto VARCHAR(100),
+    IN p_cedula          BIGINT,
+    IN p_dedicacion      INT
+)
+BEGIN
+    INSERT INTO participar (nombre_proyecto, cedula_profesor, fecha_incorporacion, fecha_retiro, dedicacion)
+    VALUES (p_nombre_proyecto, p_cedula, CURDATE(), NULL, p_dedicacion);
+END$$
+
+CREATE PROCEDURE sp_retirar_profesor(
+    IN p_nombre_proyecto VARCHAR(100),
+    IN p_cedula          BIGINT
+)
+BEGIN
+    UPDATE participar
+    SET fecha_retiro = CURDATE()
+    WHERE nombre_proyecto = p_nombre_proyecto
+      AND cedula_profesor = p_cedula
+      AND fecha_retiro IS NULL;
+
+    IF ROW_COUNT() = 0 THEN
+        SIGNAL SQLSTATE '45000'
+        SET MESSAGE_TEXT = 'El profesor no tiene una participación activa en ese proyecto';
+    END IF;
+END$$
+
+DELIMITER ;
+
+-- Ejemplo de uso:
+-- CALL sp_registrar_participacion('Arquitectura Web Modular', 101002, 10);
+-- CALL sp_retirar_profesor('Arquitectura Web Modular', 101002);
+
+
+-- =========================================================
+-- 7. ROLES Y PERMISOS
+-- =========================================================
+
+CREATE ROLE IF NOT EXISTS 'estudiante';
+CREATE ROLE IF NOT EXISTS 'profesor';
+CREATE ROLE IF NOT EXISTS 'lider';
+CREATE ROLE IF NOT EXISTS 'decano';
+CREATE ROLE IF NOT EXISTS 'admin';
+
+-- Consulta general (todos los roles)
+
+GRANT SELECT ON proyecto_investigacion.vista_proyectos        TO 'estudiante', 'profesor', 'lider', 'decano', 'admin';
+GRANT SELECT ON proyecto_investigacion.vista_facultades       TO 'estudiante', 'profesor', 'lider', 'decano', 'admin';
+GRANT SELECT ON proyecto_investigacion.vista_grupos           TO 'estudiante', 'profesor', 'lider', 'decano', 'admin';
+GRANT SELECT ON proyecto_investigacion.vista_profesores_grupo TO 'estudiante', 'profesor', 'lider', 'decano', 'admin';
+
+GRANT SELECT ON proyecto_investigacion.participar        TO 'estudiante', 'profesor', 'lider', 'decano', 'admin';
+GRANT SELECT ON proyecto_investigacion.conformar         TO 'estudiante', 'profesor', 'lider', 'decano', 'admin';
+GRANT SELECT ON proyecto_investigacion.colaborar         TO 'estudiante', 'profesor', 'lider', 'decano', 'admin';
+GRANT SELECT ON proyecto_investigacion.telefono_facultad TO 'estudiante', 'profesor', 'lider', 'decano', 'admin';
+GRANT SELECT ON proyecto_investigacion.areai             TO 'estudiante', 'profesor', 'lider', 'decano', 'admin';
+GRANT SELECT ON proyecto_investigacion.sede              TO 'estudiante', 'profesor', 'lider', 'decano', 'admin';
+GRANT SELECT ON proyecto_investigacion.estudiante        TO 'estudiante', 'profesor', 'lider', 'decano', 'admin';
+GRANT SELECT (cedula, nombre) ON proyecto_investigacion.profesor TO 'estudiante', 'profesor', 'lider', 'decano', 'admin';
+
+GRANT SELECT (id, usuario, password, rol, cedula_profesor, codigo_estudiante, Activo)
+ON proyecto_investigacion.usuarios
+TO 'estudiante', 'profesor', 'lider', 'decano', 'admin';
+
+-- Información completa de profesores (decano y admin)
+
+GRANT SELECT ON proyecto_investigacion.profesor        TO 'decano', 'admin';
+GRANT SELECT ON proyecto_investigacion.titulo_profesor TO 'decano', 'admin';
+
+-- Proyectos: crear, cambiar estado, vincular profesores y estudiantes
+
+GRANT INSERT, UPDATE ON proyecto_investigacion.proyecto   TO 'profesor', 'lider', 'decano', 'admin';
+GRANT INSERT, UPDATE ON proyecto_investigacion.participar TO 'profesor', 'lider', 'decano', 'admin';
+GRANT INSERT, DELETE ON proyecto_investigacion.conformar  TO 'profesor', 'lider', 'decano', 'admin';
+
+GRANT EXECUTE ON PROCEDURE proyecto_investigacion.sp_registrar_participacion TO 'profesor', 'lider', 'decano', 'admin';
+GRANT EXECUTE ON PROCEDURE proyecto_investigacion.sp_retirar_profesor        TO 'profesor', 'lider', 'decano', 'admin';
+
+-- Áreas de interés
+
+GRANT INSERT ON proyecto_investigacion.areai TO 'profesor', 'decano', 'admin';
+
+-- Grupos y colaboradores
+
+GRANT INSERT ON proyecto_investigacion.grupo_investigacion TO 'lider', 'decano', 'admin';
+GRANT INSERT, DELETE ON proyecto_investigacion.colaborar   TO 'lider', 'decano', 'admin';
+
+-- Profesores
+
+GRANT INSERT ON proyecto_investigacion.profesor        TO 'decano', 'admin';
+GRANT INSERT ON proyecto_investigacion.titulo_profesor TO 'decano', 'admin';
+
+-- Sedes y facultades (solo admin)
+
+GRANT INSERT ON proyecto_investigacion.sede              TO 'admin';
+GRANT INSERT ON proyecto_investigacion.facultad          TO 'admin';
+GRANT INSERT ON proyecto_investigacion.telefono_facultad TO 'admin';
+
+-- Control total
+
+GRANT SELECT, INSERT, UPDATE, DELETE ON proyecto_investigacion.* TO 'admin';
+
+FLUSH PRIVILEGES;

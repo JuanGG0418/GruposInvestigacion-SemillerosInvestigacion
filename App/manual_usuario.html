@@ -1,0 +1,474 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Investigación UD - Manual de Usuario (Casos de Uso)</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+    <style>
+        body {
+            background-color: #C5DBFF;
+            scroll-behavior: smooth;
+        }
+        
+        .card-dashboard {
+            border: none;
+            border-radius: 12px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+        }
+        
+        .sidebar-sticky {
+            position: sticky;
+            top: 20px;
+        }
+        
+        .use-case-badge {
+            font-size: 0.8rem;
+            letter-spacing: 0.5px;
+        }
+        
+        .list-group-item.active {
+            background-color: #0d6efd;
+            border-color: #0d6efd;
+        }
+        
+        .cu-nuevo::after {
+            content: "Nuevo";
+            font-size: 0.65rem;
+            background: #198754;
+            color: #fff;
+            border-radius: 6px;
+            padding: 1px 6px;
+            margin-left: 6px;
+            vertical-align: middle;
+        }
+    </style>
+</head>
+
+<body>
+
+    <!-- NAVBAR -->
+    <nav class="navbar navbar-expand-lg navbar-dark bg-primary shadow-sm mb-4">
+        <div class="container">
+            <a class="navbar-brand fw-bold" href="index.php">
+                <i class="bi bi-journal-bookmark-fill me-2"></i>Investigación UD
+            </a>
+            <div class="d-flex align-items-center gap-2">
+                <span class="badge bg-light text-primary fs-6 me-2">
+                    <i class="bi bi-book-half me-1"></i>Manual de Usuario
+                </span>
+                <a href="index.php" class="btn btn-outline-light btn-sm">
+                    <i class="bi bi-arrow-left-circle me-1"></i>Volver al Dashboard
+                </a>
+                <a href="login.php" class="btn btn-light text-primary btn-sm fw-semibold">
+                    <i class="bi bi-box-arrow-in-right me-1"></i>Iniciar Sesión
+                </a>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container pb-5">
+
+        <!-- ENCABEZADO -->
+        <div class="card card-dashboard p-4 mb-4">
+            <div class="row align-items-center">
+                <div class="col-lg-8">
+                    <h2 class="fw-bold text-primary mb-2">
+                        <i class="bi bi-person-lines-fill me-2"></i>Manual de Usuario — Casos de Uso
+                    </h2>
+                    <p class="text-muted mb-0">
+                        Guía operativa del sistema de gestión de investigación académica <strong>Investigación UD</strong>. Consulta los permisos asignados a cada perfil y el flujo paso a paso para operar cada módulo.
+                    </p>
+                </div>
+                <div class="col-lg-4 mt-3 mt-lg-0">
+                    <div class="input-group">
+                        <span class="input-group-text bg-white"><i class="bi bi-search text-primary"></i></span>
+                        <input type="text" id="buscadorCU" class="form-control" placeholder="Filtrar caso de uso o rol...">
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- MATRIZ RESUMEN DE ROLES -->
+        <div class="card card-dashboard p-4 mb-4" id="matriz-roles">
+            <h5 class="fw-bold mb-3"><i class="bi bi-shield-lock-fill text-primary me-2"></i>Matriz de Roles y Permisos del Sistema</h5>
+            <div class="table-responsive">
+                <table class="table table-bordered table-hover align-middle text-center mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th class="text-start">Funcionalidad / Módulo</th>
+                            <th>Invitado</th>
+                            <th>Estudiante</th>
+                            <th>Profesor</th>
+                            <th>Líder</th>
+                            <th>Decano</th>
+                            <th>Admin</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <?php
+                        // [funcionalidad, invitado, estudiante, profesor, lider, decano, admin]
+                        $matriz = [
+                            ['Ver Proyectos (con su estado), Grupos y Facultades', 1, 1, 1, 1, 1, 1],
+                            ['Ejecutar Consultas Especiales',                       1, 1, 1, 1, 1, 1],
+                            ['Crear Proyectos de Investigación',                    0, 0, 1, 0, 1, 1],
+                            ['Gestionar Proyecto: estado, profesores y estudiantes', 0, 0, 1, 1, 1, 1],
+                            ['Crear Áreas de Interés',                              0, 0, 1, 0, 1, 1],
+                            ['Crear Grupos de Investigación',                       0, 0, 0, 0, 1, 1],
+                            ['Gestionar Colaboradores de un Grupo',                 0, 0, 0, 1, 1, 1],
+                            ['Ver / Crear Profesores',                              0, 0, 0, 0, 1, 1],
+                            ['Crear Sedes y Facultades',                            0, 0, 0, 0, 0, 1],
+                        ];
+                        foreach ($matriz as $fila): ?>
+                            <tr>
+                                <td class="text-start fw-semibold">
+                                    <?= $fila[0] ?>
+                                </td>
+                                <?php for ($i = 1; $i <= 6; $i++): ?>
+                                <td>
+                                    <?= $fila[$i]
+                                    ? '<i class="bi bi-check-circle-fill text-success"></i>'
+                                    : '<i class="bi bi-x-circle text-danger"></i>' ?></td>
+                                <?php endfor; ?>
+                            </tr>
+                            <?php endforeach; ?>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <div class="row g-4">
+            <!-- MENÚ LATERAL DE NAVEGACIÓN -->
+            <div class="col-lg-3">
+                <div class="card card-dashboard p-3 sidebar-sticky">
+                    <h6 class="fw-bold text-uppercase text-muted small mb-2 px-2">Índice de Casos de Uso</h6>
+                    <div class="list-group list-group-flush small">
+                        <a href="#cu-01" class="list-group-item list-group-item-action">CU-01: Autenticación y Sesión</a>
+                        <a href="#cu-02" class="list-group-item list-group-item-action">CU-02: Consultar Tablas y Vistas</a>
+                        <a href="#cu-03" class="list-group-item list-group-item-action">CU-03: Consultas Especiales</a>
+                        <a href="#cu-04" class="list-group-item list-group-item-action">CU-04: Crear Proyecto</a>
+                        <a href="#cu-05" class="list-group-item list-group-item-action">CU-05: Crear Área de Interés</a>
+                        <a href="#cu-06" class="list-group-item list-group-item-action">CU-06: Crear Grupo de Inv.</a>
+                        <a href="#cu-07" class="list-group-item list-group-item-action">CU-07: Gestión de Profesores</a>
+                        <a href="#cu-08" class="list-group-item list-group-item-action">CU-08: Crear Sede</a>
+                        <a href="#cu-09" class="list-group-item list-group-item-action">CU-09: Crear Facultad</a>
+                        <a href="#cu-10" class="list-group-item list-group-item-action">CU-10: Cambiar Estado de Proyecto</a>
+                        <a href="#cu-11" class="list-group-item list-group-item-action">CU-11: Profesores de un Proyecto</a>
+                        <a href="#cu-12" class="list-group-item list-group-item-action">CU-12: Estudiantes de un Proyecto</a>
+                        <a href="#cu-13" class="list-group-item list-group-item-action">CU-13: Colaboradores de un Grupo</a>
+                        <a href="#bd" class="list-group-item list-group-item-action">Objetos de la Base de Datos</a>
+                        <a href="#errores" class="list-group-item list-group-item-action text-danger fw-semibold">Solución de Errores</a>
+                    </div>
+                </div>
+            </div>
+
+            <!-- CONTENIDO DE CASOS DE USO -->
+            <div class="col-lg-9" id="contenedor-cu">
+
+                <!-- CU-01 -->
+                <div class="card card-dashboard p-4 mb-3 cu-item" id="cu-01">
+                    <div class="d-flex justify-content-between align-items-start flex-wrap gap-2 mb-2">
+                        <h5 class="fw-bold text-primary mb-0">CU-01: Iniciar y Cerrar Sesión</h5>
+                        <span class="badge bg-secondary use-case-badge">Actores: Todos los usuarios registrados</span>
+                    </div>
+                    <p class="small text-muted mb-2"><strong>Precondición:</strong> Contar con una cuenta activa (<code>Activo = 'S'</code>) en el sistema.</p>
+                    <ol class="mb-2">
+                        <li>Haz clic en el botón <strong>Iniciar Sesión</strong> ubicado en la esquina superior derecha.</li>
+                        <li>Ingresa tu <strong>Usuario</strong> (cédula docente o código estudiantil) y tu <strong>Contraseña</strong>.</li>
+                        <li>El sistema valida las credenciales, carga tu rol en la sesión y te redirige al Dashboard. En la barra superior verás tu nombre, tu rol y, si aplica, tu facultad.</li>
+                        <li>Para finalizar tu trabajo de forma segura, presiona el botón rojo <strong>Cerrar Sesión</strong>.</li>
+                    </ol>
+                    <div class="alert alert-light border small mb-0">
+                        <i class="bi bi-info-circle-fill text-primary me-1"></i>
+                        <strong>Usuarios Líder de prueba disponibles:</strong> Cédulas de la <code>101031</code> a la <code>101040</code>.
+                    </div>
+                </div>
+
+                <!-- CU-02 -->
+                <div class="card card-dashboard p-4 mb-3 cu-item" id="cu-02">
+                    <div class="d-flex justify-content-between align-items-start flex-wrap gap-2 mb-2">
+                        <h5 class="fw-bold text-primary mb-0">CU-02: Consultar Proyectos, Grupos y Facultades</h5>
+                        <span class="badge bg-info text-dark use-case-badge">Actores: Invitado, Estudiante, Profesor, Líder, Decano, Admin</span>
+                    </div>
+                    <p class="small text-muted mb-2"><strong>Objetivo:</strong> Visualizar la información académica consolidada. Los listados se obtienen de las vistas <code>vista_proyectos</code>, <code>vista_grupos</code> y <code>vista_facultades</code>.</p>
+                    <ol class="mb-2">
+                        <li>En el panel principal, navega entre las pestañas <strong>Proyectos</strong>, <strong>Grupos</strong> y <strong>Facultades</strong>.</li>
+                        <li>Utiliza la barra de búsqueda ubicada en la parte superior derecha de cada tabla para filtrar por nombre o código.</li>
+                        <li>Haz clic en <strong>Todos</strong> para restablecer el listado completo.</li>
+                    </ol>
+                    <div class="alert alert-light border small mb-0">
+                        <i class="bi bi-info-circle-fill text-primary me-1"></i> La columna <strong>Estado</strong> de la pestaña Proyectos se calcula con las fechas del proyecto:
+                        <span class="badge bg-info">Programado</span> la fecha de inicio aún no llega,
+                        <span class="badge bg-success">Activo</span> ya inició y su fecha de fin aún no llega,
+                        <span class="badge bg-secondary">Terminado</span> su fecha de fin ya se cumplió.
+                    </div>
+                </div>
+
+                <!-- CU-03 -->
+                <div class="card card-dashboard p-4 mb-3 cu-item" id="cu-03">
+                    <div class="d-flex justify-content-between align-items-start flex-wrap gap-2 mb-2">
+                        <h5 class="fw-bold text-primary mb-0">CU-03: Ejecutar Consultas Especiales</h5>
+                        <span class="badge bg-info text-dark use-case-badge">Actores: Todos los roles</span>
+                    </div>
+                    <p class="small text-muted mb-2"><strong>Objetivo:</strong> Obtener reportes específicos sobre profesores, proyectos, grupos y presupuesto.</p>
+                    <ol class="mb-2">
+                        <li>Selecciona la pestaña <strong>Consultas especiales</strong> en el Dashboard (la última pestaña).</li>
+                        <li><strong>Consulta 1 (Proyectos de un profesor):</strong> Elige el profesor en el desplegable y pulsa <em>Consultar</em>. Se listan los proyectos en los que está vinculado actualmente (ya incorporado y sin retiro vigente).</li>
+                        <li><strong>Consulta 2 (Activos y terminados por facultad):</strong> Deja <em>Todas las facultades</em> o elige una y pulsa <em>Consultar</em>. Verás el total de proyectos activos y terminados y el estado de cada uno. Los proyectos
+                            programados (que aún no inician) no aparecen.</li>
+                        <li><strong>Consulta 3 (Profesores de un grupo):</strong> Elige el grupo de investigación y pulsa <em>Consultar</em> para ver su líder y sus colaboradores, sin profesores repetidos.</li>
+                        <li><strong>Consulta 4 (Presupuesto por período):</strong> Elige la facultad, ajusta las fechas <em>Desde</em> y <em>Hasta</em> (por defecto, el año en curso) y pulsa <em>Consultar</em>. Se suma el presupuesto de los proyectos cuyas
+                            fechas se cruzan con el período e indica cuántos son.</li>
+                    </ol>
+                    <div class="alert alert-light border small mb-0">
+                        <i class="bi bi-info-circle-fill text-primary me-1"></i> Al consultar, la página vuelve a abrir esta pestaña y se desplaza hasta el resultado.
+                    </div>
+                </div>
+
+                <!-- CU-04 -->
+                <div class="card card-dashboard p-4 mb-3 cu-item" id="cu-04">
+                    <div class="d-flex justify-content-between align-items-start flex-wrap gap-2 mb-2">
+                        <h5 class="fw-bold text-primary mb-0">CU-04: Crear Proyecto de Investigación</h5>
+                        <span class="badge bg-primary use-case-badge">Actores: Profesor, Decano, Admin</span>
+                    </div>
+                    <p class="small text-muted mb-2"><strong>Precondición:</strong> Debe existir al menos un Grupo de Investigación registrado.</p>
+                    <ol class="mb-0">
+                        <li>En la barra de <strong>Gestión</strong>, haz clic en el botón azul <strong>+ Crear Proyecto</strong>.</li>
+                        <li>Completa todos los campos del formulario modal: Nombre, Código único, Presupuesto ($), Fecha Inicio, Fecha Fin, Grupo de Investigación, Cédula del Profesor Responsable y Horas de Dedicación.</li>
+                        <li>Haz clic en <strong>Guardar Proyecto</strong>. El profesor responsable queda vinculado al proyecto desde la fecha de inicio. Las horas de dedicación deben ser positivas (&gt; 0).</li>
+                    </ol>
+                </div>
+
+                <!-- CU-05 -->
+                <div class="card card-dashboard p-4 mb-3 cu-item" id="cu-05">
+                    <div class="d-flex justify-content-between align-items-start flex-wrap gap-2 mb-2">
+                        <h5 class="fw-bold text-primary mb-0">CU-05: Crear Área de Interés</h5>
+                        <span class="badge bg-success use-case-badge">Actores: Profesor, Decano, Admin</span>
+                    </div>
+                    <ol class="mb-0">
+                        <li>En la barra de <strong>Gestión</strong>, presiona <strong>+ Crear Área de Interés</strong>.</li>
+                        <li>Ingresa un <strong>Código</strong> numérico no repetido y el <strong>Nombre del Área de Interés</strong>.</li>
+                        <li>Pulsa <strong>Guardar Área</strong> para habilitarla en la creación de nuevos grupos.</li>
+                    </ol>
+                </div>
+
+                <!-- CU-06 -->
+                <div class="card card-dashboard p-4 mb-3 cu-item" id="cu-06">
+                    <div class="d-flex justify-content-between align-items-start flex-wrap gap-2 mb-2">
+                        <h5 class="fw-bold text-primary mb-0">CU-06: Crear Grupo de Investigación</h5>
+                        <span class="badge bg-success use-case-badge">Actores: Decano, Admin</span>
+                    </div>
+                    <ol class="mb-0">
+                        <li>En la barra de <strong>Gestión</strong>, haz clic en el botón verde <strong>+ Crear Grupo Investigación</strong>.</li>
+                        <li>Escribe el Nombre del grupo, Código único, selecciona el Área de Interés, la Facultad y confirma la Cédula del Profesor Líder.</li>
+                        <li>Presiona <strong>Guardar Grupo</strong>. Para agregar colaboradores al grupo, consulta el <a href="#cu-13">CU-13</a>.</li>
+                    </ol>
+                </div>
+
+                <!-- CU-07 -->
+                <div class="card card-dashboard p-4 mb-3 cu-item" id="cu-07">
+                    <div class="d-flex justify-content-between align-items-start flex-wrap gap-2 mb-2">
+                        <h5 class="fw-bold text-primary mb-0">CU-07: Consultar y Registrar Profesores</h5>
+                        <span class="badge bg-warning text-dark use-case-badge">Actores: Decano, Admin</span>
+                    </div>
+                    <ol class="mb-0">
+                        <li><strong>Consulta:</strong> Abre la pestaña <strong>Profesores</strong> para visualizar cédulas, años de experiencia investigativa y títulos académicos (información restringida para invitados, estudiantes, profesores y líderes).</li>
+                        <li><strong>Registro:</strong> En la barra de <strong>Gestión</strong>, pulsa <strong>+ Crear Profesor</strong>, ingresa Cédula, Nombre completo, Años de experiencia y Título principal, y haz clic en <strong>Guardar Profesor</strong>.</li>
+                    </ol>
+                </div>
+
+                <!-- CU-08 -->
+                <div class="card card-dashboard p-4 mb-3 cu-item" id="cu-08">
+                    <div class="d-flex justify-content-between align-items-start flex-wrap gap-2 mb-2">
+                        <h5 class="fw-bold text-primary mb-0">CU-08: Crear Sede Universitaria</h5>
+                        <span class="badge bg-dark use-case-badge">Actores: Solo Administrador</span>
+                    </div>
+                    <ol class="mb-0">
+                        <li>En la barra de <strong>Gestión</strong>, haz clic en <strong>+ Crear Sede</strong>.</li>
+                        <li>Ingresa el Código numérico de la sede y su Nombre (ej. <em>Sede Macarena</em>).</li>
+                        <li>Presiona <strong>Guardar Sede</strong>.</li>
+                    </ol>
+                </div>
+
+                <!-- CU-09 -->
+                <div class="card card-dashboard p-4 mb-3 cu-item" id="cu-09">
+                    <div class="d-flex justify-content-between align-items-start flex-wrap gap-2 mb-2">
+                        <h5 class="fw-bold text-primary mb-0">CU-09: Crear Facultad</h5>
+                        <span class="badge bg-dark use-case-badge">Actores: Solo Administrador</span>
+                    </div>
+                    <ol class="mb-0">
+                        <li>En la barra de <strong>Gestión</strong>, presiona el botón oscuro <strong>+ Crear Facultad</strong>.</li>
+                        <li>Diligencia el Nombre de la facultad, selecciona la Sede a la que pertenece, digita la Cédula del Decano y opcionalmente un Teléfono.</li>
+                        <li>Haz clic en <strong>Guardar Facultad</strong>.</li>
+                    </ol>
+                </div>
+
+                <!-- CU-10 -->
+                <div class="card card-dashboard p-4 mb-3 cu-item" id="cu-10">
+                    <div class="d-flex justify-content-between align-items-start flex-wrap gap-2 mb-2">
+                        <h5 class="fw-bold text-primary mb-0 cu-nuevo">CU-10: Cambiar el Estado de un Proyecto</h5>
+                        <span class="badge bg-primary use-case-badge">Actores: Profesor, Líder, Decano, Admin</span>
+                    </div>
+                    <p class="small text-muted mb-2"><strong>Importante:</strong> El estado no se guarda como un dato aparte; se calcula con las fechas. Por eso, cambiar el estado modifica la fecha de inicio o de fin del proyecto.</p>
+                    <ol class="mb-2">
+                        <li>En la pestaña <strong>Proyectos</strong>, haz clic en <strong><i class="bi bi-gear"></i> Gestionar</strong> en la fila del proyecto.</li>
+                        <li>En la sección <strong>Cambiar estado</strong> elige la acción que corresponda:
+                            <ul>
+                                <li><strong>Iniciar hoy</strong> (solo proyectos <em>Programados</em>): la fecha de inicio pasa a ser hoy y el proyecto queda <em>Activo</em>.</li>
+                                <li><strong>Finalizar hoy</strong> (solo proyectos <em>Activos</em>): la fecha de fin pasa a ser hoy, el proyecto queda <em>Terminado</em> y se registra el retiro de los profesores que seguían vinculados.</li>
+                                <li><strong>Cambiar fecha de fin / Reactivar</strong>: indica una nueva fecha de fin posterior a hoy. Si el proyecto estaba <em>Terminado</em>, vuelve a quedar <em>Activo</em>.</li>
+                            </ul>
+                        </li>
+                        <li>Confirma la acción en el cuadro de diálogo. El resultado se muestra en un mensaje verde (éxito) o rojo (error).</li>
+                    </ol>
+                    <div class="alert alert-warning border small mb-0">
+                        <i class="bi bi-exclamation-triangle-fill me-1"></i> Al reactivar un proyecto <strong>no</strong> se reincorporan automáticamente los profesores retirados al finalizarlo; deben agregarse de nuevo (CU-11).
+                    </div>
+                </div>
+
+                <!-- CU-11 -->
+                <div class="card card-dashboard p-4 mb-3 cu-item" id="cu-11">
+                    <div class="d-flex justify-content-between align-items-start flex-wrap gap-2 mb-2">
+                        <h5 class="fw-bold text-primary mb-0 cu-nuevo">CU-11: Vincular y Retirar Profesores de un Proyecto</h5>
+                        <span class="badge bg-primary use-case-badge">Actores: Profesor, Líder, Decano, Admin</span>
+                    </div>
+                    <p class="small text-muted mb-2"><strong>Ubicación:</strong> Pestaña Proyectos → <strong>Gestionar</strong> → tarjeta <strong>Profesores del proyecto</strong>.</p>
+                    <ol class="mb-2">
+                        <li><strong>Vincular:</strong> elige el profesor, la <em>fecha de incorporación</em> (entre el inicio del proyecto y antes de su fin) y las <em>horas de dedicación</em> (mayores a 0). Pulsa <strong>Agregar</strong>.</li>
+                        <li><strong>Retirar:</strong> en la fila del profesor, elige la <em>fecha de retiro</em> (posterior a su incorporación; por defecto hoy) y pulsa el botón rojo <i class="bi bi-box-arrow-right"></i>. Confirma en el cuadro de diálogo.</li>
+                        <li>La tabla indica si cada participación está <span class="badge bg-success">Vigente</span>, tiene un retiro programado (<span class="badge bg-warning text-dark">Sale el …</span>) o ya terminó (fila en gris).</li>
+                    </ol>
+                    <div class="alert alert-light border small mb-0">
+                        <i class="bi bi-info-circle-fill text-primary me-1"></i> Cada profesor tiene un único registro por proyecto. Si un profesor retirado vuelve a vincularse, se <strong>reincorpora</strong> con la nueva fecha y dedicación (se reemplaza
+                        la fecha de su vinculación anterior). Esta información alimenta la <strong>Consulta especial 1</strong>.
+                    </div>
+                </div>
+
+                <!-- CU-12 -->
+                <div class="card card-dashboard p-4 mb-3 cu-item" id="cu-12">
+                    <div class="d-flex justify-content-between align-items-start flex-wrap gap-2 mb-2">
+                        <h5 class="fw-bold text-primary mb-0 cu-nuevo">CU-12: Vincular y Quitar Estudiantes de un Proyecto</h5>
+                        <span class="badge bg-primary use-case-badge">Actores: Profesor, Líder, Decano, Admin</span>
+                    </div>
+                    <p class="small text-muted mb-2"><strong>Ubicación:</strong> Pestaña Proyectos → <strong>Gestionar</strong> → tarjeta <strong>Estudiantes del proyecto</strong>.</p>
+                    <ol class="mb-0">
+                        <li><strong>Vincular:</strong> elige el estudiante en el desplegable (solo aparecen los que no están vinculados) y pulsa <strong>Agregar</strong>. No es posible en proyectos <em>Terminados</em>.</li>
+                        <li><strong>Quitar:</strong> pulsa el botón rojo <i class="bi bi-x-lg"></i> junto al estudiante y confirma.</li>
+                    </ol>
+                </div>
+
+                <!-- CU-13 -->
+                <div class="card card-dashboard p-4 mb-3 cu-item" id="cu-13">
+                    <div class="d-flex justify-content-between align-items-start flex-wrap gap-2 mb-2">
+                        <h5 class="fw-bold text-primary mb-0 cu-nuevo">CU-13: Gestionar Colaboradores de un Grupo</h5>
+                        <span class="badge bg-success use-case-badge">Actores: Líder, Decano, Admin</span>
+                    </div>
+                    <ol class="mb-2">
+                        <li>En la pestaña <strong>Grupos</strong>, haz clic en <strong><i class="bi bi-people"></i> Colaboradores</strong> en la fila del grupo.</li>
+                        <li><strong>Agregar:</strong> elige el profesor en el desplegable y pulsa <strong>Agregar colaborador</strong>. El líder también puede registrarse como colaborador; aparece marcado como <em>— líder</em>.</li>
+                        <li><strong>Quitar:</strong> pulsa el botón rojo <i class="bi bi-x-lg"></i> junto al colaborador y confirma.</li>
+                    </ol>
+                    <div class="alert alert-light border small mb-0">
+                        <i class="bi bi-info-circle-fill text-primary me-1"></i> Esta información alimenta la <strong>Consulta especial 3</strong> y la vista <code>vista_profesores_grupo</code>.
+                    </div>
+                </div>
+
+                <!-- OBJETOS DE BASE DE DATOS -->
+                <div class="card card-dashboard p-4 mb-4 cu-item" id="bd">
+                    <h5 class="fw-bold text-primary mb-3"><i class="bi bi-database-fill me-2"></i>Objetos de la Base de Datos que usa el Sistema</h5>
+                    <div class="table-responsive">
+                        <table class="table table-sm table-bordered align-middle small mb-2">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>Objeto</th>
+                                    <th>Tipo</th>
+                                    <th>Para qué sirve</th>
+                                    <th>Dónde se usa</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr>
+                                    <td><code>vista_proyectos</code></td>
+                                    <td>Vista</td>
+                                    <td>Proyecto con grupo, facultad y estado (PROGRAMADO, ACTIVO, TERMINADO).</td>
+                                    <td>Pestaña Proyectos, Gestionar proyecto, Consultas 2 y 4</td>
+                                </tr>
+                                <tr>
+                                    <td><code>vista_facultades</code></td>
+                                    <td>Vista</td>
+                                    <td>Facultad con el nombre de su sede y de su decano.</td>
+                                    <td>Pestaña Facultades</td>
+                                </tr>
+                                <tr>
+                                    <td><code>vista_grupos</code></td>
+                                    <td>Vista</td>
+                                    <td>Grupo con su facultad y el nombre del líder.</td>
+                                    <td>Pestaña Grupos, Colaboradores, Consulta 3</td>
+                                </tr>
+                                <tr>
+                                    <td><code>vista_profesores_grupo</code></td>
+                                    <td>Vista</td>
+                                    <td>Profesores de cada grupo (líder y colaboradores) sin repetir.</td>
+                                    <td>Consulta 3</td>
+                                </tr>
+                                <tr>
+                                    <td><code>sp_registrar_participacion</code></td>
+                                    <td>Procedimiento</td>
+                                    <td>Vincula un profesor a un proyecto con fecha de hoy.</td>
+                                    <td>Base de datos</td>
+                                </tr>
+                                <tr>
+                                    <td><code>sp_retirar_profesor</code></td>
+                                    <td>Procedimiento</td>
+                                    <td>Registra el retiro de un profesor con fecha de hoy.</td>
+                                    <td>Base de datos</td>
+                                </tr>
+                                <tr>
+                                    <td><code>trg_participar_insert</code> / <code>trg_participar_update</code></td>
+                                    <td>Triggers</td>
+                                    <td>Rechazan dedicación ≤ 0 y fechas de retiro anteriores a la incorporación.</td>
+                                    <td>Toda escritura en <code>participar</code></td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                    <p class="small text-muted mb-0">La aplicación también valida estas reglas antes de guardar, por lo que funciona igual aunque el servidor no permita triggers ni procedimientos.</p>
+                </div>
+
+                <!-- SOLUCIÓN DE ERRORES -->
+                <div class="card card-dashboard p-4 border-start border-danger border-4 cu-item" id="errores">
+                    <h5 class="fw-bold text-danger mb-3"><i class="bi bi-exclamation-triangle-fill me-2"></i>Mensajes de Validación y Errores Frecuentes</h5>
+                    <ul class="mb-0">
+                        <li class="mb-2"><strong>"La dedicación debe ser un número entero positivo" / "La dedicación debe ser mayor a 0 horas":</strong> Se intentó registrar 0 o menos horas de dedicación en un proyecto.</li>
+                        <li class="mb-2"><strong>"La fecha de retiro no puede ser anterior a la fecha de incorporación" / "La fecha de retiro debe ser posterior a la incorporación":</strong> Elige una fecha de retiro posterior a la fecha en que el profesor se vinculó.</li>
+                        <li class="mb-2"><strong>"La incorporación debe estar entre … y antes de …":</strong> La fecha de incorporación debe estar dentro del período del proyecto.</li>
+                        <li class="mb-2"><strong>"El profesor ya participa en este proyecto" / "El estudiante ya está vinculado…" / "El profesor ya es colaborador…":</strong> El registro ya existe; no es necesario agregarlo otra vez.</li>
+                        <li class="mb-2"><strong>"Solo se puede iniciar un proyecto que aún no ha empezado" / "Solo se puede finalizar un proyecto activo":</strong> La acción no corresponde al estado actual del proyecto (CU-10).</li>
+                        <li class="mb-2"><strong>"La nueva fecha de fin debe ser posterior a hoy":</strong> Para extender o reactivar, la fecha de fin debe ser futura.</li>
+                        <li class="mb-2"><strong>"No se pueden vincular estudiantes a un proyecto terminado":</strong> Reactiva primero el proyecto (CU-10).</li>
+                        <li class="mb-2"><strong>"La fecha 'Desde' no puede ser posterior a la fecha 'Hasta'":</strong> Corrige el rango de la Consulta especial 4.</li>
+                        <li class="mb-2"><strong>"Error al crear ... (verifica que el código no exista)":</strong> El código numérico o nombre principal ingresado ya está registrado en la base de datos.</li>
+                        <li><strong>"No tienes permisos para…":</strong> El rol de la sesión actual no está autorizado para esa operación (ver la Matriz de Roles). Si intentas abrir una página de gestión sin permiso, el sistema te devuelve al Dashboard.</li>
+                    </ul>
+                </div>
+
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        // Filtro instantáneo de casos de uso en el manual
+        document.getElementById('buscadorCU').addEventListener('input', function() {
+            const texto = this.value.toLowerCase().trim();
+            document.querySelectorAll('.cu-item').forEach(card => {
+                const coincide = card.textContent.toLowerCase().includes(texto);
+                card.style.display = coincide ? '' : 'none';
+            });
+        });
+    </script>
+</body>
+
+</html>

@@ -1,149 +1,73 @@
-
 <?php
-session_start();
 include('conexion.php');
+include('funciones.php');
 
-if (isset($_SESSION["login"])) {
-    header("Location: /index.php");
+// Si ya tiene sesión activa, va directo al dashboard
+if (!empty($_SESSION['logueado'])) {
+    header("Location: index.php");
     exit;
 }
 
-$sql = "SELECT *
-        FROM usuarios
-        WHERE Activo = 'S'
-        ORDER BY id";
+$error = null;
 
-$usuarios = $conexion->query($sql);
-$error = "";
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    csrf_exigir();
+    $usuario = trim($_POST['usuario'] ?? '');
+    $clave   = $_POST['clave'] ?? '';
 
-if (isset($_POST['password'])) {
-
-    $user = trim($_POST['user']);
-    $password = $_POST['password'];
-
-    // Se valida si los datos son correctos para todos los usuarios activos
-    while ($usuario = $usuarios->fetch_assoc()) {
-
-        if ($user == $usuario['usuario']) {
-
-            if (password_verify($password, $usuario['password'])) {
-
-                $sql = "SELECT
-                            e.codigo AS codigo,
-                            e.nombre AS nombre,
-                            'estudiante' AS tipo
-                        FROM estudiante e
-                        WHERE e.codigo = '$user'
-
-                        UNION ALL
-
-                        SELECT
-                            p.cedula AS codigo,
-                            p.nombre AS nombre,
-                            CASE
-                                WHEN EXISTS (
-                                    SELECT 1
-                                    FROM facultad f
-                                    WHERE f.cedula_profesor = p.cedula
-                                )
-                                THEN 'decano'
-                                ELSE 'profesor'
-                            END AS tipo
-                        FROM profesor p
-                        WHERE p.cedula = '$user'";
-
-                $userData = $conexion->query($sql);
-                $userData = $userData->fetch_assoc();
-
-                // Aquí inicia sesión
-                $_SESSION["login"] = true;
-                $_SESSION["id"] = $usuario['id'];
-                $_SESSION["usuario"] = $usuario['usuario'];
-                $_SESSION["nomUser"] = $userData['nombre'];
-                $_SESSION["rol"] = $userData['tipo'];
-
-                header("Location: /index.php");
-                exit;
-
-            } else {
-                $error = "Contraseña incorrecta.";
-                break;
-            }
-
-        }
+    $res = login($conexion, $usuario, $clave);
+    if ($res['ok']) {
+        header("Location: index.php");
+        exit;
+    } else {
+        $error = $res['mensaje'];
     }
-
-    if (empty($error)) {
-        $error = "Usuario incorrecto.";
-    }
-
-    echo $error;
-
 }
 ?>
-
-
 <!DOCTYPE html>
-<html lang="en">
+<html lang="es">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Investigacion UD</title>
-    <!-- <link rel="stylesheet" href="styles.css"> -->
+    <title>Investigación UD - Login</title>
+    <link rel="stylesheet" href="styles.css">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
-    <style>
-      body {
-          background-color: #C5DBFF;
-      }
-
-      .form {
-          /* width: 40%; */
-          margin-top: 100px;
-      }
-    </style>
 </head>
 <body>
+  <section class="col-12 col-lg-7 d-flex align-items-center justify-content-center p-4 mx-auto min-vh-100">
+    <div class="form-ancho w-100" style="max-width: 420px;">
 
-  <section class="col-12 col-lg-7 d-flex align-items-center justify-content-center p-4">
-      <div class="form">
+      <h1 class="mb-2">Inicia sesión</h1>
+      <p class="text-secondary mb-4">Docentes, estudiantes y decanos entran aquí. Cada quien ve solo lo que le corresponde.</p>
 
-          <h1 class="mb-2">Inicia sesión</h1>
-          <p class="text-secondary mb-4">
-              Docentes, estudiantes y decanos entran aquí.
-              Cada quien ve solo lo que le corresponde.
-          </p>
+      <?php if ($error): ?>
+        <div class="alert alert-danger py-2"><?= htmlspecialchars($error) ?></div>
+      <?php endif; ?>
 
-          <form method="POST" action="">
+      <form method="post" action="">
+    <?= csrf_campo() ?>
+        <label for="usuario" class="form-label">Usuario (Código o Cédula)</label>
+        <input type="text" id="usuario" name="usuario" class="form-control mb-3" placeholder="Ej: 101001 o 20261006" required>
 
-              <label for="user" class="form-label">Código o cédula</label>
-              <input
-                  type="text"
-                  id="user"
-                  name="user"
-                  class="form-control mb-3"
-                  placeholder="Ingresa tu usuario"
-                  required=""
-              >
+        <label for="clave" class="form-label">Contraseña</label>
+        <input type="password" id="clave" name="clave" class="form-control mb-3" placeholder="12345678" required>
 
-              <label for="password" class="form-label">Contraseña</label>
-              <input
-                  type="password"
-                  id="password"
-                  name="password"
-                  class="form-control mb-3"
-                  placeholder="Ingresa tu contraseña"
-                  required=""
-              >
+        <div class="d-flex justify-content-between align-items-center mb-3">
+          <div class="form-check">
+            <input class="form-check-input" type="checkbox" id="mantener" name="mantener" value="1" checked>
+            <label class="form-check-label text-secondary" for="mantener">Mantener sesión</label>
+          </div>
+        </div>
 
-              <button type="submit" class="btn btn-primary w-100">
-                  Entrar
-              </button>
+        <button type="submit" class="btn btn-primary w-100">Entrar</button>
+      </form>
 
-          </form>
+      <div class="text-center mt-3">
+        <a href="index.php" class="text-decoration-none small">Entrar como visitante (solo lectura)</a>
       </div>
-  </section>
 
-</div>
+    </div>
+  </section>
 </body>
 </html>

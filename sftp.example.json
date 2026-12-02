@@ -1,10 +1,10 @@
 {
     "name": "investigacionud",
-    "host": "ftpupload.net",
+    "host": "TU_HOST_FTP",
     "protocol": "ftp",
     "port": 21,
-    "username": "if0_42524756",
-    "password": "Cocomusa1224",
+    "username": "TU_USUARIO_FTP",
+    "password": "TU_CLAVE_FTP",
     "remotePath": "/investigacionud.juangg.com/htdocs/",
     "uploadOnSave": true,
     "useTempFile": false,

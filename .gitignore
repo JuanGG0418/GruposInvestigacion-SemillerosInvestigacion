@@ -1,0 +1,15 @@
+# --- Credenciales y configuración local (NUNCA subir) ---
+App/config.local.php
+.vscode/sftp.json
+.env
+*.env
+
+# --- Archivos del sistema y del editor ---
+desktop.ini
+Thumbs.db
+.DS_Store
+
+# --- Logs, temporales y respaldos locales ---
+*.log
+*.bak
+_respaldo_merge/
